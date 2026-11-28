@@ -580,7 +580,7 @@ cmake --build --preset bench
 build/bench/bench/oscpm_bench
 ```
 
-`python3 bench/compare.py report` builds the in-tree benchmarks and prints the setup and their medians as Markdown. The tables above are produced by `report.py` in [oscpm-bench](https://github.com/jamiebullock/oscpm-bench).
+The tables above are produced by `report.py` in [oscpm-bench](https://github.com/jamiebullock/oscpm-bench).
 
 ## Building
 

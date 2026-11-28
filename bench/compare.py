@@ -12,15 +12,12 @@ instructions  instructions per iteration under Cachegrind, base against head;
               count of each side over several heap positions once the first
               measurement is past it
 time          wall-clock, base against head, in interleaved rounds
-report        wall-clock medians of the headline benchmarks, as Markdown
 """
 
 import argparse
 import concurrent.futures
-import datetime
 import json
 import os
-import platform
 import re
 import shutil
 import statistics
@@ -38,30 +35,6 @@ kMaxIterations = 500
 kHeapPaddings = (16, 48, 112, 240, 496, 1008, 2032, 4080)
 kRegexSpecials = set(".^$|()[]{}*+?\\")
 kNanosecondsPerUnit = {"ns": 1.0, "us": 1e3, "ms": 1e6, "s": 1e9}
-kWorstAdversarial = "worst adversarial"
-kWorstAdversarialFilter = "Dispatch/adversarial/.*-1024/large"
-kHeadline = [
-    ("Repeated visit of a pattern", "Pattern", "ns", [
-        ("Dispatch/repeat/literal/large", "Literal address"),
-        ("Dispatch/repeat/example/large", "`/synth[3-6]/voice/*/osc/{saw,square}/freq`, matching 128 addresses"),
-        ("Dispatch/repeat/descendant-freq/large", "`//freq`, matching 512 addresses"),
-        ("Dispatch/stream/large", "One message of a repeating stream of 64"),
-    ]),
-    ("First visit of a pattern", "Pattern", "ns", [
-        ("Dispatch/cold/literal/large", "Literal address"),
-        ("Dispatch/cold/example/large", "`/synth[3-6]/voice/*/osc/{saw,square}/freq`"),
-        ("Dispatch/cold/descendant-freq/large", "`//freq`"),
-    ]),
-    ("One pattern against one address", "Operation", "ns", [
-        ("Match/prepared/literal-hit", "`Pattern::matches`, literal"),
-        ("Match/prepared/example-hit", "`Pattern::matches`, wildcards"),
-        ("Match/parse/example-hit", "`oscpm::match` (parse and match), wildcards"),
-    ]),
-    ("Hostile patterns", "Pattern", "us", [
-        (kWorstAdversarial, "The slowest pattern of 1024 bytes (`{shape}`)"),
-        ("Dispatch/rejected/large", "A 64 KB wildcard pattern, rejected"),
-    ]),
-]
 
 
 def run(command, **kwargs):
@@ -280,7 +253,7 @@ def timesByName(binary, filterPattern, extraArguments):
     if filterPattern:
         command.append(f"--benchmark_filter={filterPattern}")
     report = json.loads(run(command, capture_output=True).stdout)
-    return report, {
+    return {
         entry["run_name"]: timePerItem(entry)
         for entry in report["benchmarks"]
         if entry.get("aggregate_name", "median") == "median"
@@ -298,11 +271,6 @@ def formatTime(nanoseconds):
     return f"{nanoseconds:.3g} ns"
 
 
-def formatIn(unit, nanoseconds):
-    threeFigures = float(f"{nanoseconds / kNanosecondsPerUnit[unit]:.3g}")
-    return f"{threeFigures:,.10g}"
-
-
 def compareTimes(arguments, workDir):
     headBinary = configureAndBuild(kRoot, workDir / "head", workDir)
     baseBinary, note = buildBase(arguments.base, workDir)
@@ -316,7 +284,7 @@ def compareTimes(arguments, workDir):
         order = [("base", baseBinary), ("head", headBinary)]
         for side, binary in order if index % 2 == 0 else reversed(order):
             print(f"round {index + 1}: {side}", file=sys.stderr)
-            rounds[side].append(timesByName(binary, arguments.filter, extra)[1])
+            rounds[side].append(timesByName(binary, arguments.filter, extra))
     lines = [f"## Wall-clock, {arguments.base} against head, median of {arguments.rounds} rounds", "",
              "| Benchmark | Base | Head | Head / base |", "|---|---:|---:|---:|"]
     for name in sorted(set(rounds["head"][0]) & set(rounds["base"][0])):
@@ -324,70 +292,6 @@ def compareTimes(arguments, workDir):
         head = statistics.median(r[name] for r in rounds["head"])
         ratio = statistics.median(h[name] / b[name] for b, h in zip(rounds["base"], rounds["head"]))
         lines.append(f"| {name} | {formatTime(base)} | {formatTime(head)} | {ratio:.2f} |")
-    writeSummary(arguments.summary, lines)
-    return 0
-
-
-def processorName():
-    if sys.platform == "darwin":
-        return output(["sysctl", "-n", "machdep.cpu.brand_string"])
-    cpuinfo = Path("/proc/cpuinfo")
-    if cpuinfo.exists():
-        found = re.search(r"model name\s*:\s*(.+)", cpuinfo.read_text())
-        if found:
-            return found.group(1).strip()
-    return platform.processor() or platform.machine()
-
-
-def operatingSystem():
-    if sys.platform == "darwin":
-        return "macOS " + output(["sw_vers", "-productVersion"])
-    return platform.platform(terse=True)
-
-
-def output(command):
-    return run(command, capture_output=True).stdout.strip()
-
-
-def cachedFlags(buildDir):
-    cache = (buildDir / "CMakeCache.txt").read_text()
-    found = re.search(r"^CMAKE_CXX_FLAGS_RELEASE:STRING=(.*)$", cache, re.MULTILINE)
-    return found.group(1) if found else ""
-
-
-def libraryVersion():
-    tag = git("describe", "--tags", "--abbrev=0")
-    if git("diff", "--name-only", tag, "--", "include") == "":
-        return tag
-    return git("describe", "--tags", "--dirty")
-
-
-def report(arguments, workDir):
-    binary = configureAndBuild(kRoot, workDir / "head", workDir)
-    if binary is None:
-        sys.exit("head does not build")
-    extra = [f"--benchmark_repetitions={arguments.repetitions}", "--benchmark_report_aggregates_only=true",
-             f"--benchmark_min_time={arguments.minTime}"]
-    names = [name for _, _, _, rows in kHeadline for name, _ in rows if name != kWorstAdversarial]
-    context, medians = timesByName(binary, "|".join(anchored(name) for name in names), extra)
-    _, adversarial = timesByName(binary, kWorstAdversarialFilter, extra)
-    worst = max(adversarial, key=adversarial.get)
-    shape = worst.split("/")[2].rsplit("-", 1)[0]
-    medians[kWorstAdversarial] = adversarial[worst]
-
-    compiler = context["context"].get("compiler", "unknown compiler")
-    lines = [
-        f"- Processor: {processorName()}",
-        f"- Operating system: {operatingSystem()}",
-        f"- Compiler: {compiler}, `{cachedFlags(workDir / 'head')}`",
-        f"- oscpm: {libraryVersion()}, measured {datetime.date.today().isoformat()}",
-        f"- Method: median wall-clock time of {arguments.repetitions} repetitions; dispatch is into a space of "
-        f"1,856 addresses",
-    ]
-    for title, subject, unit, rows in kHeadline:
-        lines += ["", f"**{title}**", "", f"| {subject} | Median ({unit}) |", "|---|---:|"]
-        lines += [f"| {description.replace('{shape}', shape)} | {formatIn(unit, medians[name])} |"
-                  for name, description in rows]
     writeSummary(arguments.summary, lines)
     return 0
 
@@ -403,7 +307,7 @@ def defaultBase():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("mode", choices=["instructions", "time", "report"])
+    parser.add_argument("mode", choices=["instructions", "time"])
     parser.add_argument("--base", help="revision to compare against (default: merge-base with develop)")
     parser.add_argument("--filter", help="regular expression selecting benchmarks by name")
     parser.add_argument("--work-dir", dest="workDir", type=Path, default=kRoot / "build" / "compare")
@@ -411,19 +315,16 @@ def main():
                         help="file the Markdown result is appended to")
     parser.add_argument("--jobs", type=int, default=os.cpu_count())
     parser.add_argument("--rounds", type=int, default=5)
-    parser.add_argument("--repetitions", type=int, default=10)
     parser.add_argument("--min-time", dest="minTime", default="0.2s")
     arguments = parser.parse_args()
 
     workDir = arguments.workDir.resolve()
     workDir.mkdir(parents=True, exist_ok=True)
-    if arguments.mode != "report" and arguments.base is None:
+    if arguments.base is None:
         arguments.base = defaultBase()
     if arguments.mode == "instructions":
         return compareInstructions(arguments, workDir)
-    if arguments.mode == "time":
-        return compareTimes(arguments, workDir)
-    return report(arguments, workDir)
+    return compareTimes(arguments, workDir)
 
 
 if __name__ == "__main__":
