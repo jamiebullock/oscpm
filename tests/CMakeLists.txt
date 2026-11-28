@@ -51,7 +51,8 @@ target_link_libraries(oscpm_tests PRIVATE doctest::doctest_with_main)
 
 if(OSCPM_MULL_PLUGIN)
     set(OSCPM_MULL_RUNNER mull-runner CACHE STRING "Mull runner of the same LLVM version as OSCPM_MULL_PLUGIN")
-    set(OSCPM_MUTATION_THRESHOLD 89 CACHE STRING "Lowest mutation score, out of 100, the mutation target accepts")
+    # Set when the x86-64 CI job detected 290 of 314 mutants: 90 needs 283, so seven more survivors than the 24 then are accepted.
+    set(OSCPM_MUTATION_THRESHOLD 90 CACHE STRING "Lowest mutation score, out of 100, the mutation target accepts")
     target_compile_options(oscpm_tests PRIVATE -fpass-plugin=${OSCPM_MULL_PLUGIN} -g -grecord-command-line)
     # Makes libstdc++ fail on an out-of-range index, so a mutant that reads one element past a view or an array is killed.
     target_compile_definitions(oscpm_tests PRIVATE _GLIBCXX_ASSERTIONS)
