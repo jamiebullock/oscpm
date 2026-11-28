@@ -27,10 +27,11 @@ jobs:
       - name: Check the title and description
         env:
           TITLE: ${{ github.event.pull_request.title }}
+          NUMBER: ${{ github.event.pull_request.number }}
           BODY: ${{ github.event.pull_request.body }}
         run: |
           vale sync
           mkdir "$RUNNER_TEMP/pr"
-          printf '%s\n' "$TITLE" > "$RUNNER_TEMP/pr/COMMIT_EDITMSG"
+          printf '%s (#%s)\n' "$TITLE" "$NUMBER" > "$RUNNER_TEMP/pr/COMMIT_EDITMSG"
           printf '%s\n' "$BODY" | tr -d '\r' > "$RUNNER_TEMP/pr/PR_BODY.md"
           vale --no-wrap "$RUNNER_TEMP/pr/COMMIT_EDITMSG" "$RUNNER_TEMP/pr/PR_BODY.md"
