@@ -35,6 +35,11 @@ kMaxIterations = 500
 kHeapPaddings = (16, 48, 112, 240, 496, 1008, 2032, 4080)
 kRegexSpecials = set(".^$|()[]{}*+?\\")
 kNanosecondsPerUnit = {"ns": 1.0, "us": 1e3, "ms": 1e6, "s": 1e9}
+# Cachegrind counts rep stosb once for each byte it writes, and glibc's memset on x86-64 uses rep stosb
+# for a range of sizes. This threshold keeps memset on its vector loop at every size, so that its count
+# follows the number of bytes it zeroes.
+kRepStosbTunable = "glibc.cpu.x86_rep_stosb_threshold"
+kRepStosbThreshold = 1 << 40
 
 
 def run(command, **kwargs):
@@ -109,11 +114,17 @@ def filterFor(name, heapPadding):
     return anchored(name) + (f"|^{'-' * heapPadding}$" if heapPadding else "")
 
 
+def cachegrindEnvironment():
+    inherited = [entry for entry in os.environ.get("GLIBC_TUNABLES", "").split(":")
+                 if entry and not entry.startswith(kRepStosbTunable + "=")]
+    return {**os.environ, "GLIBC_TUNABLES": ":".join([*inherited, f"{kRepStosbTunable}={kRepStosbThreshold}"])}
+
+
 def instructionsAt(binary, name, iterations, heapPadding):
     completed = run([
         "valgrind", "--tool=cachegrind", "--cache-sim=no", "--cachegrind-out-file=/dev/null",
         str(binary), f"--benchmark_filter={filterFor(name, heapPadding)}", f"--benchmark_min_time={iterations}x",
-    ], capture_output=True)
+    ], capture_output=True, env=cachegrindEnvironment())
     found = re.search(r"I\s+refs:\s+([\d,]+)", completed.stderr)
     if found is None:
         raise RuntimeError(f"no instruction count for {name}:\n{completed.stderr}")
