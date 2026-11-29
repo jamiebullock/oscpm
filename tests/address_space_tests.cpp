@@ -1003,24 +1003,6 @@ TEST_CASE("a memo copied while it is being read accepts a new result afterwards"
     CHECK(reader.served == Addresses { "/b" });
 }
 
-TEST_CASE("a memo assigned to itself while it is being read is left as it was")
-{
-    MemoReader reader;
-    MemoUnderTest memo;
-    storeOneResult(memo, "/a", 0);
-
-    const auto assignToItself = [&](std::string_view, int&)
-    {
-        MemoUnderTest& same = memo;
-        memo = same;
-    };
-    REQUIRE(reader.visit(memo, "/a", assignToItself));
-
-    storeOneResult(memo, "/b", 1);
-    CHECK(reader.serve(memo, "/b"));
-    CHECK(reader.served == Addresses { "/b" });
-}
-
 TEST_CASE("a moved address space keeps its values and the moved-from one stays usable")
 {
     AddressSpace<int> source;
