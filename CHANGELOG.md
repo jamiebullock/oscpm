@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.11.0] - 2026-11-28
+## [0.11.0] - 2026-11-29
 
 ### Changed
 
@@ -10,6 +10,7 @@
 - **Breaking:** treat a pattern without a wildcard as literal in `Pattern::isLiteral` whatever the length of its parts ([#107](https://github.com/jamiebullock/oscpm/pull/107))
 - Keep an `AddressSpace` unchanged when `add` throws ([#110](https://github.com/jamiebullock/oscpm/pull/110))
 - Make `AddressSpace::remove` `noexcept` ([#110](https://github.com/jamiebullock/oscpm/pull/110))
+- Reduce the default `CacheBits` of an `AddressSpace` from 8 to 6 ([#113](https://github.com/jamiebullock/oscpm/pull/113))
 - Speed up repeated visits through a moved-from `AddressSpace` with a memo once it is added to ([#112](https://github.com/jamiebullock/oscpm/pull/112))
 - Make `match`, `Pattern::parse`, `Pattern::matches`, `Address::parse` and `AddressSpace::find` `[[nodiscard]]` ([#114](https://github.com/jamiebullock/oscpm/pull/114))
 - Report an `Address` or `Pattern` that outlives a temporary string, under Clang 20 or later ([#114](https://github.com/jamiebullock/oscpm/pull/114))
