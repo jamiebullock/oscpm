@@ -1,1 +1,20 @@
-{}
+{
+    "Dispatch/handler/all-synths-osc-gain/large": 840,
+    "Dispatch/handler/all-synths-osc-gain/small": 520,
+    "Dispatch/handler/descendant-freq/large": 10418,
+    "Dispatch/handler/descendant-freq/small": 1464,
+    "Dispatch/handler/example/large": 2767,
+    "Dispatch/handler/example/small": 537,
+    "Dispatch/handler/filter-all-voices/large": 538,
+    "Dispatch/handler/voice-list/large": 866,
+    "Dispatch/handler/voice-list/small": 548,
+    "Dispatch/invoke/all-synths-osc-gain/large": 844,
+    "Dispatch/invoke/all-synths-osc-gain/small": 525,
+    "Dispatch/invoke/descendant-freq/large": 10420,
+    "Dispatch/invoke/descendant-freq/small": 1472,
+    "Dispatch/invoke/example/large": 2764,
+    "Dispatch/invoke/example/small": 540,
+    "Dispatch/invoke/filter-all-voices/large": 543,
+    "Dispatch/invoke/voice-list/large": 873,
+    "Dispatch/invoke/voice-list/small": 551
+}
