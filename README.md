@@ -530,6 +530,7 @@ With GCC's standard library, oscpm needs libstdc++ 8 or later. The Arduino cores
 - Operating system: macOS 27.2.1
 - Compiler: AppleClang 21.0.0.21000401, `-O3 -DNDEBUG`
 - oscpm: v0.11.1, measured 2026-11-30
+- oscpm-bench: 0d10ba4
 - Comparators: liblo 0.36 (025f277), libo master, 2023-07-16 (874edd2), CNMAT OSC 4.0.0 (d0a965d), rtosc v0.3.1 (f3882fe), oscpkt 1.2, JUCE 9.0.4 (3fb5cbc)
 - Method: median wall-clock time in nanoseconds of 10 repetitions; a ratio is the comparator's time over oscpm's, and the geometric mean is over the cases both took, leaving out the backtracking case
 - Precision: a time can differ by about 20% between two builds of the same source, depending on where the linker places the code
