@@ -529,48 +529,49 @@ With GCC's standard library, oscpm needs libstdc++ 8 or later. The Arduino cores
 - Processor: Apple M4
 - Operating system: macOS 27.2.1
 - Compiler: AppleClang 21.0.0.21000401, `-O3 -DNDEBUG`
-- oscpm: v0.11.1, measured 2026-11-29
+- oscpm: v0.11.1, measured 2026-11-30
 - Comparators: liblo 0.36 (025f277), libo master, 2023-07-16 (874edd2), CNMAT OSC 4.0.0 (d0a965d), rtosc v0.3.1 (f3882fe), oscpkt 1.2, JUCE 9.0.4 (3fb5cbc)
 - Method: median wall-clock time in nanoseconds of 10 repetitions; a ratio is the comparator's time over oscpm's, and the geometric mean is over the cases both took, leaving out the backtracking case
+- Precision: a time can differ by about 20% between two builds of the same source, depending on where the linker places the code
 - Blanks: cases the comparator does not take, listed in oscpm-bench's README
 
 **Two strings in, one bool out**
 
 | Case | oscpm::match | liblo | libo | CNMAT OSC | rtosc | oscpkt |
 |---|---:|---:|---:|---:|---:|---:|
-| literal | 14.4 | 23.9 (1.7x) | 49.0 (3.4x) | 7.36 (0.5x) | 37.8 (2.6x) | 17.5 (1.2x) |
-| question | 30.2 | 13.0 (0.4x) | 24.5 (0.8x) | 31.8 (1.1x) | - | 9.67 (0.3x) |
-| star | 50.7 | 26.0 (0.5x) | 51.0 (1.0x) | 61.8 (1.2x) | 38.2 (0.8x) | 21.0 (0.4x) |
-| class | 61.8 | 25.3 (0.4x) | 48.7 (0.8x) | 61.4 (1.0x) | - | 19.5 (0.3x) |
-| list | 66.6 | 30.8 (0.5x) | 59.6 (0.9x) | 68.3 (1.0x) | 37.8 (0.6x) | 25.8 (0.4x) |
-| descendant | 36.6 | 26.2 (0.7x) | - | - | - | 29.0 (0.8x) |
-| combined | 95.8 | 33.3 (0.3x) | 57.8 (0.6x) | 67.7 (0.7x) | - | 29.5 (0.3x) |
-| combined-miss | 92.4 | 56.7 (0.6x) | 52.8 (0.6x) | 60.7 (0.7x) | - | 28.0 (0.3x) |
-| backtracking | 143 | 232,888 (1625.0x) | 449,368 (3135.5x) | 558,829 (3899.3x) | - | 468,182 (3266.8x) |
-| geometric mean | 1.00x | 0.57x over 8 | 0.95x over 7 | 0.85x over 7 | 1.04x over 3 | 0.44x over 8 |
+| literal | 14.2 | 24.1 (1.7x) | 49.6 (3.5x) | 7.38 (0.5x) | 37.5 (2.6x) | 17.5 (1.2x) |
+| question | 29.9 | 13.1 (0.4x) | 24.6 (0.8x) | 31.7 (1.1x) | - | 9.72 (0.3x) |
+| star | 50.3 | 26.1 (0.5x) | 51.7 (1.0x) | 61.7 (1.2x) | 39.5 (0.8x) | 21.0 (0.4x) |
+| class | 61.6 | 25.6 (0.4x) | 49.1 (0.8x) | 61.2 (1.0x) | - | 19.6 (0.3x) |
+| list | 66.7 | 31.0 (0.5x) | 59.9 (0.9x) | 67.3 (1.0x) | 37.1 (0.6x) | 26.4 (0.4x) |
+| descendant | 36.9 | 26.3 (0.7x) | - | - | - | 29.0 (0.8x) |
+| combined | 95.5 | 33.7 (0.4x) | 58.4 (0.6x) | 66.4 (0.7x) | - | 29.4 (0.3x) |
+| combined-miss | 90.7 | 56.5 (0.6x) | 53.1 (0.6x) | 60.8 (0.7x) | - | 28.4 (0.3x) |
+| backtracking | 142 | 230,391 (1617.1x) | 446,559 (3134.3x) | 538,418 (3779.1x) | - | 461,895 (3242.0x) |
+| geometric mean | 1.00x | 0.57x over 8 | 0.96x over 7 | 0.85x over 7 | 1.05x over 3 | 0.45x over 8 |
 
 **Parsed before the timed loop**
 
 | Case | Pattern::matches | JUCE |
 |---|---:|---:|
-| literal | 1.51 | 3.27 (2.2x) |
-| question | 19.9 | 26.2 (1.3x) |
-| star | 30.5 | 49.1 (1.6x) |
-| class | 37.6 | 65.0 (1.7x) |
-| list | 45.5 | 177 (3.9x) |
-| descendant | 22.9 | - |
-| combined | 66.5 | 196 (2.9x) |
-| combined-miss | 62.7 | 194 (3.1x) |
-| backtracking | 129 | 592,157 (4592.9x) |
-| geometric mean | 1.00x | 2.24x over 7 |
+| literal | 1.50 | 3.24 (2.2x) |
+| question | 19.7 | 23.3 (1.2x) |
+| star | 30.4 | 43.4 (1.4x) |
+| class | 37.3 | 65.0 (1.7x) |
+| list | 44.9 | 171 (3.8x) |
+| descendant | 22.8 | - |
+| combined | 65.4 | 191 (2.9x) |
+| combined-miss | 62.5 | 186 (3.0x) |
+| backtracking | 130 | 551,970 (4258.1x) |
+| geometric mean | 1.00x | 2.15x over 7 |
 
 **Dispatch into a space of 1,856 addresses**
 
 | Case | AddressSpace | liblo | rtosc |
 |---|---:|---:|---:|
-| literal | 4.36 | 1,379 (316.1x) | 102 (23.4x) |
-| pattern | 51,763 | 61,079 (1.2x) | - |
-| pattern-repeated | 51.9 | - | - |
+| literal | 4.39 | 1,301 (296.6x) | 100 (22.8x) |
+| pattern | 49,966 | 61,325 (1.2x) | - |
+| pattern-repeated | 51.1 | - | - |
 
 ### Running the Benchmarks
 
