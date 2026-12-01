@@ -604,7 +604,10 @@ The presets are:
 
 `DEPENDENCIES.md` lists what is fetched at configure time and why.
 
-The version is read from the most recent git tag. A source archive has no git history, so pass `-DOSCPM_VERSION=<version>` when configuring.
+The version is the most recent release tag:
+- a clone reads it from git
+- an archive made by `git archive` carries it in `cmake/ArchiveVersion.txt`
+- any other copy of the source configures as 0.0.0 with a warning unless `-DOSCPM_VERSION=<version>` is passed
 
 | Option | Default | Effect |
 | --- | --- | --- |
