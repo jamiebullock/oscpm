@@ -25,7 +25,7 @@ public:
     }
 
     Boxed(const Boxed& other)
-        : m_value(std::make_unique<T>(*other.m_value))
+        : m_value(std::make_unique<T>(*other))
     {
     }
 

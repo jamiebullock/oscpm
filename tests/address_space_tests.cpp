@@ -192,6 +192,59 @@ struct ValueWhoseMoveMayThrow
     int number;
 };
 
+template <bool MoveMayThrow>
+struct OverloadsAddressOperator
+{
+    explicit OverloadsAddressOperator(int initial) noexcept
+        : number(initial)
+    {
+    }
+
+    OverloadsAddressOperator(const OverloadsAddressOperator&) = default;
+    OverloadsAddressOperator& operator=(const OverloadsAddressOperator&) = default;
+
+    OverloadsAddressOperator(OverloadsAddressOperator&& other) noexcept(!MoveMayThrow)
+        : number(other.number)
+    {
+    }
+
+    OverloadsAddressOperator& operator=(OverloadsAddressOperator&&) = default;
+
+    OverloadsAddressOperator* operator&() noexcept
+    {
+        return nullptr;
+    }
+
+    const OverloadsAddressOperator* operator&() const noexcept
+    {
+        return nullptr;
+    }
+
+    int number;
+};
+
+struct CopiesFromConstOnly
+{
+    explicit CopiesFromConstOnly(int initial) noexcept
+        : number(initial)
+    {
+    }
+
+    CopiesFromConstOnly(CopiesFromConstOnly&) = delete;
+
+    CopiesFromConstOnly(const CopiesFromConstOnly& other)
+        : number(other.number)
+    {
+    }
+
+    CopiesFromConstOnly(CopiesFromConstOnly&& other) noexcept(false)
+        : number(other.number)
+    {
+    }
+
+    int number;
+};
+
 /// While one is alive, one copy of a `FailingValue`, or one copy or move
 /// construction of a `ValueWhoseMoveMayThrow`, throws `ValueFailure`: the one
 /// that follows `numAllowed` others.
@@ -1282,6 +1335,44 @@ TEST_CASE("remove, visit and find allocate nothing for a value type whose move m
     CHECK(sum == 145);
     REQUIRE(found != nullptr);
     CHECK(found->number == 10);
+}
+
+template <typename Value>
+void requireFindsThroughAnOverloadedAddressOperator()
+{
+    AddressSpace<Value> space;
+    REQUIRE(space.add(Address("/a"), Value(1)));
+    Value* const found = space.find("/a");
+    REQUIRE(found != nullptr);
+    CHECK(found->number == 1);
+    const AddressSpace<Value>& constSpace = space;
+    const Value* const constFound = constSpace.find("/a");
+    REQUIRE(constFound != nullptr);
+    CHECK(constFound->number == 1);
+}
+
+TEST_CASE("find returns the address of a value whose type overloads the address operator")
+{
+    SUBCASE("a type whose moves cannot throw")
+    {
+        static_assert(std::is_nothrow_move_constructible_v<OverloadsAddressOperator<false>>);
+        requireFindsThroughAnOverloadedAddressOperator<OverloadsAddressOperator<false>>();
+    }
+    SUBCASE("a type whose move may throw")
+    {
+        static_assert(!std::is_nothrow_move_constructible_v<OverloadsAddressOperator<true>>);
+        requireFindsThroughAnOverloadedAddressOperator<OverloadsAddressOperator<true>>();
+    }
+}
+
+TEST_CASE("a copy of a space copies a value whose move may throw from a const reference")
+{
+    AddressSpace<CopiesFromConstOnly> space;
+    REQUIRE(space.add(Address("/a"), CopiesFromConstOnly(1)));
+    const AddressSpace<CopiesFromConstOnly> copy(space);
+    const CopiesFromConstOnly* const found = copy.find("/a");
+    REQUIRE(found != nullptr);
+    CHECK(found->number == 1);
 }
 
 template <typename Container>

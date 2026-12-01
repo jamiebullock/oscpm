@@ -17,6 +17,7 @@
 #include <cstddef>
 #include <functional>
 #include <limits>
+#include <memory>
 #include <string_view>
 #include <type_traits>
 #include <utility>
@@ -202,7 +203,7 @@ private:
     {
         if constexpr (kValueIsBoxed)
         {
-            return held ? &**held : nullptr;
+            return held ? std::addressof(**held) : nullptr;
         }
         else
         {

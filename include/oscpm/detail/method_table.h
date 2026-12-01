@@ -18,6 +18,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <optional>
 #include <string_view>
 #include <utility>
@@ -145,7 +146,7 @@ private:
         std::size_t index = 0;
         const bool found = self.m_index.find(hashOf(address), [&](std::size_t candidate)
             { return methods[candidate].address == address; }, index);
-        return found ? &methods[index].value : nullptr;
+        return found ? std::addressof(methods[index].value) : nullptr;
     }
 
     template <typename Self, typename Visitor>
