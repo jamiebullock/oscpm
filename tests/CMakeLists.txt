@@ -85,6 +85,30 @@ add_test(NAME "oscpm builds as a subproject of a project with a CMake module of 
         --build-options -DOSCPM_SOURCE_DIR=${PROJECT_SOURCE_DIR} -DCMAKE_CXX_COMPILER=${CMAKE_CXX_COMPILER}
         --test-command oscpm_consumer)
 
+# An archive is made by git from a commit, so the test is registered in a
+# clone alone. Git writes the tag into an archive from version 2.35.
+find_package(Git QUIET)
+if(Git_FOUND AND NOT GIT_VERSION_STRING VERSION_LESS 2.35)
+    execute_process(
+        COMMAND "${CMAKE_COMMAND}" -E env --unset=GIT_DIR --unset=GIT_WORK_TREE "${GIT_EXECUTABLE}" rev-parse --show-prefix
+        WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
+        OUTPUT_VARIABLE OSCPM_TESTS_GIT_PREFIX
+        RESULT_VARIABLE OSCPM_TESTS_GIT_RESULT
+        OUTPUT_STRIP_TRAILING_WHITESPACE
+        ERROR_QUIET
+    )
+    if(OSCPM_TESTS_GIT_RESULT EQUAL 0 AND OSCPM_TESTS_GIT_PREFIX STREQUAL "")
+        add_test(NAME "a git archive of the commit checked out configures as the version of its most recent tag"
+            COMMAND ${CMAKE_COMMAND}
+                -DSOURCE_DIR=${PROJECT_SOURCE_DIR}
+                -DWORK_DIR=${CMAKE_CURRENT_BINARY_DIR}/archive_version
+                -DGIT=${GIT_EXECUTABLE}
+                -DGENERATOR=${CMAKE_GENERATOR}
+                -DCXX_COMPILER=${CMAKE_CXX_COMPILER}
+                -P ${CMAKE_CURRENT_SOURCE_DIR}/archive_version.cmake)
+    endif()
+endif()
+
 # An absolute install directory is used as it stands, whatever the prefix, so
 # an install to one would write outside the build tree.
 if(NOT IS_ABSOLUTE "${CMAKE_INSTALL_INCLUDEDIR}" AND NOT IS_ABSOLUTE "${CMAKE_INSTALL_LIBDIR}")
