@@ -457,8 +457,8 @@ Nothing in the library calls `std::abort` except:
 - its move construction or move assignment may throw
 - it is not move-assignable
 
-An `AddressSpace` is for one thread at a time. No two calls on the same space may overlap, `const` calls included:
-- a `const` `visit` or `dispatch` writes its result to the memo
+An `AddressSpace` is not safe for concurrent use. Calls on one space from more than one thread need synchronisation by the caller, `const` calls included:
+- in a space with a memo, a `const` `visit` or `dispatch` writes its result to the memo
 - in a build without `NDEBUG`, every `visit` and `dispatch` counts the visits in progress
 
 `AddressSpace::add`:
