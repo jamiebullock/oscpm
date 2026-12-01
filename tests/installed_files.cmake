@@ -11,6 +11,7 @@ set(expected
     ${INCLUDE_DIR}/oscpm/address.h
     ${INCLUDE_DIR}/oscpm/address_space.h
     ${INCLUDE_DIR}/oscpm/detail/address_index.h
+    ${INCLUDE_DIR}/oscpm/detail/boxed.h
     ${INCLUDE_DIR}/oscpm/detail/compiler.h
     ${INCLUDE_DIR}/oscpm/detail/dispatch_memo.h
     ${INCLUDE_DIR}/oscpm/detail/match.h

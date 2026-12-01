@@ -7,6 +7,7 @@
 #pragma once
 
 #include <oscpm/address.h>
+#include <oscpm/detail/boxed.h>
 #include <oscpm/detail/dispatch_memo.h>
 #include <oscpm/detail/method_table.h>
 #include <oscpm/detail/validate.h>
@@ -16,6 +17,7 @@
 #include <cstddef>
 #include <functional>
 #include <limits>
+#include <memory>
 #include <string_view>
 #include <type_traits>
 #include <utility>
@@ -34,8 +36,10 @@ constexpr std::size_t kDefaultInlineResults = 1024;
 /// OSC method and `dispatch` calls the methods a pattern matches. No
 /// member function allocates unless its documentation says so; copying the
 /// space allocates. Not safe for concurrent use.
-/// @tparam T an object type whose move construction and move assignment
-/// cannot throw; copying the space also needs it to be copyable
+/// @tparam T a move-constructible object type; copying the space also needs
+/// it to be copyable. A `T` whose move construction or move assignment may
+/// throw, or that is not move-assignable, is stored in an allocation of its
+/// own, which `add` makes
 /// @tparam Memo whether the matches of a pattern are kept until the next `add`
 /// or `remove`
 /// @tparam CacheBits the memo has `1 << CacheBits` entries, each holding one
@@ -45,8 +49,7 @@ constexpr std::size_t kDefaultInlineResults = 1024;
 template <typename T, bool Memo = true, unsigned CacheBits = kDefaultCacheBits, std::size_t InlineResults = kDefaultInlineResults>
 class AddressSpace
 {
-    static_assert(std::is_object_v<T> && std::is_move_constructible_v<T> && std::is_move_assignable_v<T>, "AddressSpace needs a T that is an object type, move-constructible and move-assignable");
-    static_assert(std::is_nothrow_move_constructible_v<T> && std::is_nothrow_move_assignable_v<T>, "AddressSpace needs a T whose move construction and move assignment cannot throw");
+    static_assert(std::is_object_v<T> && std::is_move_constructible_v<T>, "AddressSpace needs a T that is an object type and move-constructible");
     static_assert(CacheBits < std::numeric_limits<std::size_t>::digits, "AddressSpace needs a CacheBits smaller than the number of bits in std::size_t");
 
 public:
@@ -66,7 +69,14 @@ public:
     {
         assert(m_openVisits.none() && "a visitor must not add to or remove from the space that called it");
         assert(!detail::validateAddress(address.text()) && "the bytes an Address views must stay unchanged after it is parsed");
-        return m_table.insert(address.text(), std::move(value));
+        if constexpr (kValueIsBoxed)
+        {
+            return m_table.insert(address.text(), Held(std::move(value)));
+        }
+        else
+        {
+            return m_table.insert(address.text(), std::move(value));
+        }
     }
 
     /// Removes `address`. Returns false when the address is not registered,
@@ -82,13 +92,13 @@ public:
     /// pointer is valid until the next `add` or `remove`.
     [[nodiscard]] T* find(std::string_view address) noexcept
     {
-        return m_table.find(address);
+        return unboxed(m_table.find(address));
     }
 
     /// The `const` overload; returns `const T*`.
     [[nodiscard]] const T* find(std::string_view address) const noexcept
     {
-        return m_table.find(address);
+        return unboxed(m_table.find(address));
     }
 
     /// Parses `pattern` and calls `visitor(std::string_view address, T& value)`
@@ -103,7 +113,8 @@ public:
     {
         static_assert(std::is_invocable_v<Visitor&, std::string_view, T&>, "visit needs a visitor callable as visitor(std::string_view address, T& value)");
         [[maybe_unused]] const typename OpenVisits::Scope scope(m_openVisits);
-        return m_table.visit(pattern, visitor);
+        auto&& tableVisitor = forTable(visitor);
+        return m_table.visit(pattern, tableVisitor);
     }
 
     /// The `const` overload; the visitor receives `const T&`.
@@ -112,7 +123,8 @@ public:
     {
         static_assert(std::is_invocable_v<Visitor&, std::string_view, const T&>, "visit needs a visitor callable as visitor(std::string_view address, const T& value)");
         [[maybe_unused]] const typename OpenVisits::Scope scope(m_openVisits);
-        return m_table.visit(pattern, visitor);
+        auto&& tableVisitor = forTable(visitor);
+        return m_table.visit(pattern, tableVisitor);
     }
 
     /// Calls `visitor(std::string_view address, T& value)` for every
@@ -123,7 +135,8 @@ public:
     {
         static_assert(std::is_invocable_v<Visitor&, std::string_view, T&>, "visit needs a visitor callable as visitor(std::string_view address, T& value)");
         [[maybe_unused]] const typename OpenVisits::Scope scope(m_openVisits);
-        m_table.visit(visitor);
+        auto&& tableVisitor = forTable(visitor);
+        m_table.visit(tableVisitor);
     }
 
     /// The `const` overload; the visitor receives `const T&`.
@@ -132,7 +145,8 @@ public:
     {
         static_assert(std::is_invocable_v<Visitor&, std::string_view, const T&>, "visit needs a visitor callable as visitor(std::string_view address, const T& value)");
         [[maybe_unused]] const typename OpenVisits::Scope scope(m_openVisits);
-        m_table.visit(visitor);
+        auto&& tableVisitor = forTable(visitor);
+        m_table.visit(tableVisitor);
     }
 
     /// Parses `pattern` and calls `std::invoke(value, args...)` on the value
@@ -166,7 +180,36 @@ public:
     }
 
 private:
-    using Table = detail::MethodTable<T, std::conditional_t<Memo, detail::DispatchMemo<CacheBits, InlineResults>, detail::NoDispatchMemo>>;
+    static constexpr bool kValueIsBoxed = !(std::is_nothrow_move_constructible_v<T> && std::is_nothrow_move_assignable_v<T>);
+
+    using Held = std::conditional_t<kValueIsBoxed, detail::Boxed<T>, T>;
+    using Table = detail::MethodTable<Held, std::conditional_t<Memo, detail::DispatchMemo<CacheBits, InlineResults>, detail::NoDispatchMemo>>;
+
+    template <typename Visitor>
+    static decltype(auto) forTable(Visitor& visitor) noexcept
+    {
+        if constexpr (kValueIsBoxed)
+        {
+            return detail::Unboxing<Visitor> { visitor };
+        }
+        else
+        {
+            return (visitor);
+        }
+    }
+
+    template <typename HeldValue>
+    static auto unboxed(HeldValue* held) noexcept
+    {
+        if constexpr (kValueIsBoxed)
+        {
+            return held ? std::addressof(**held) : nullptr;
+        }
+        else
+        {
+            return held;
+        }
+    }
 
     class OpenVisits
     {

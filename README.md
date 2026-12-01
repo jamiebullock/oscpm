@@ -453,7 +453,9 @@ Nothing in the library calls `std::abort` except:
 - have stack size fixed at compile time
 - are `constexpr`, so a fixed pattern can be parsed or matched at compile time
 
-`AddressSpace<T>` needs a `T` whose move construction and move assignment cannot throw. Any other `T` fails to compile.
+`AddressSpace<T>` needs a move-constructible `T`. It stores a `T` in an allocation of its own, made by `add`, when either:
+- its move construction or move assignment may throw
+- it is not move-assignable
 
 `AddressSpace::add`:
 - leaves the space unchanged when it throws
