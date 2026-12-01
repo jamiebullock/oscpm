@@ -10,17 +10,20 @@
 # PROJECT_VERSION when oscpm is a subproject.
 
 if(NOT DEFINED OSCPM_VERSION)
-    # git archive replaces the placeholder in ArchiveVersion.txt with the most
-    # recent v* tag. In a clone the placeholder is unchanged and matches nothing.
+    # git archive, from Git 2.35, replaces the placeholder in
+    # ArchiveVersion.txt with the most recent v* tag. In a clone the
+    # placeholder is unchanged and does not begin with a tag.
     set(OSCPM_ARCHIVE_TAG "")
     if(EXISTS "${CMAKE_CURRENT_LIST_DIR}/ArchiveVersion.txt")
         file(STRINGS "${CMAKE_CURRENT_LIST_DIR}/ArchiveVersion.txt" OSCPM_ARCHIVE_TAG LIMIT_COUNT 1)
     endif()
 
     set(OSCPM_VERSION "")
-    if(OSCPM_ARCHIVE_TAG MATCHES "^v([0-9]+\\.[0-9]+\\.[0-9]+)$")
-        set(OSCPM_VERSION "${CMAKE_MATCH_1}")
-    else()
+    if(OSCPM_ARCHIVE_TAG MATCHES "^v[0-9]")
+        string(REGEX MATCH "([0-9]+)\\.([0-9]+)\\.([0-9]+)" OSCPM_VERSION "${OSCPM_ARCHIVE_TAG}")
+    endif()
+
+    if(OSCPM_VERSION STREQUAL "")
         find_package(Git QUIET)
 
         if(Git_FOUND)

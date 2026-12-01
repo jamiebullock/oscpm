@@ -86,9 +86,9 @@ add_test(NAME "oscpm builds as a subproject of a project with a CMake module of 
         --test-command oscpm_consumer)
 
 # An archive is made by git from a commit, so the test is registered in a
-# clone alone.
+# clone alone. Git writes the tag into an archive from version 2.35.
 find_package(Git QUIET)
-if(Git_FOUND)
+if(Git_FOUND AND NOT GIT_VERSION_STRING VERSION_LESS 2.35)
     execute_process(
         COMMAND "${CMAKE_COMMAND}" -E env --unset=GIT_DIR --unset=GIT_WORK_TREE "${GIT_EXECUTABLE}" rev-parse --show-prefix
         WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"

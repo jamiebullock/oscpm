@@ -606,7 +606,7 @@ The presets are:
 
 The version is the most recent release tag:
 - a clone reads it from git
-- an archive made by `git archive` carries it in `cmake/ArchiveVersion.txt`
+- an archive made by `git archive` of Git 2.35 or later carries it in `cmake/ArchiveVersion.txt`
 - any other copy of the source configures as 0.0.0 with a warning unless `-DOSCPM_VERSION=<version>` is passed
 
 | Option | Default | Effect |

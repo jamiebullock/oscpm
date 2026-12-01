@@ -6,7 +6,8 @@
 # Makes a git archive of the commit checked out in SOURCE_DIR, unpacks it
 # under WORK_DIR and configures it with GENERATOR and CXX_COMPILER. Fails
 # unless the archive configures as the version of the commit's most recent v*
-# tag, or as 0.0.0 when the commit has none. GIT is the git executable.
+# tag, or as 0.0.0 when the commit has none. GIT is the git executable, of
+# version 2.35 or later.
 
 set(git "${CMAKE_COMMAND}" -E env --unset=GIT_DIR --unset=GIT_WORK_TREE "${GIT}")
 
@@ -40,7 +41,7 @@ execute_process(
     OUTPUT_STRIP_TRAILING_WHITESPACE
     ERROR_QUIET
 )
-if(result EQUAL 0 AND tag MATCHES "^v([0-9]+\\.[0-9]+\\.[0-9]+)$")
+if(result EQUAL 0 AND tag MATCHES "([0-9]+\\.[0-9]+\\.[0-9]+)")
     set(expected "${CMAKE_MATCH_1}")
 endif()
 
