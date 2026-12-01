@@ -173,14 +173,9 @@ oscpm_add_compile_failures(oscpm_dispatch_signature dispatch_signature.cpp OSCPM
 )
 
 oscpm_add_compile_failures(oscpm_value_type value_type.cpp OSCPM_VALUE_TYPE_CASE
-    EXPECT "AddressSpace needs a T that is an object type, move-constructible and move-assignable"
-    "an address space of a value type with a const member fails to compile"
-    "an address space of a lambda's closure type fails to compile"
+    EXPECT "AddressSpace needs a T that is an object type and move-constructible"
     "an address space of a type that cannot be moved fails to compile"
     "an address space of a reference type fails to compile"
-    EXPECT "AddressSpace needs a T whose move construction and move assignment cannot throw"
-    "an address space of a type whose move construction may throw fails to compile"
-    "an address space of a type whose move assignment may throw fails to compile"
 )
 
 oscpm_add_compile_failure(oscpm_cache_bits cache_bits.cpp ""

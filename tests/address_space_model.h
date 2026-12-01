@@ -64,6 +64,31 @@ struct Handler
     int number;
 };
 
+struct HandlerWhoseMoveMayThrow
+{
+    explicit HandlerWhoseMoveMayThrow(int initial) noexcept
+        : number(initial)
+    {
+    }
+
+    HandlerWhoseMoveMayThrow(const HandlerWhoseMoveMayThrow&) = default;
+    HandlerWhoseMoveMayThrow& operator=(const HandlerWhoseMoveMayThrow&) = default;
+
+    HandlerWhoseMoveMayThrow(HandlerWhoseMoveMayThrow&& other) noexcept(false)
+        : number(other.number)
+    {
+    }
+
+    HandlerWhoseMoveMayThrow& operator=(HandlerWhoseMoveMayThrow&&) = default;
+
+    void operator()(std::vector<int>& called) const
+    {
+        called.push_back(number);
+    }
+
+    int number;
+};
+
 inline int& numberIn(int& value) noexcept
 {
     return value;
@@ -138,8 +163,8 @@ inline std::string repeated(std::string_view text, std::size_t count)
 }
 
 /// Applies the operations that `choices` selects to a `std::map` and to
-/// address spaces with and without a memo, with small memos and with
-/// handlers.
+/// address spaces with and without a memo, with small memos, with handlers
+/// and with a handler whose move may throw.
 class ModelRun
 {
 public:
@@ -178,7 +203,8 @@ private:
         oscpm::AddressSpace<int, true, 2, 2>,
         oscpm::AddressSpace<Handler, true, 2, 1>,
         oscpm::AddressSpace<Handler, false>,
-        oscpm::AddressSpace<Handler, true, 1, 3>>;
+        oscpm::AddressSpace<Handler, true, 1, 3>,
+        oscpm::AddressSpace<HandlerWhoseMoveMayThrow, true, 2, 2>>;
 
     template <typename Function>
     void forEachSpace(Function&& function)

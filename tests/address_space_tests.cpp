@@ -17,8 +17,10 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <deque>
 #include <functional>
 #include <limits>
+#include <list>
 #include <map>
 #include <memory>
 #include <new>
@@ -29,6 +31,7 @@
 #include <string>
 #include <string_view>
 #include <type_traits>
+#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -164,8 +167,34 @@ struct FailingValue
     int number;
 };
 
-/// While one is alive, one copy of a `FailingValue` throws `ValueFailure`:
-/// the one that follows `numAllowed` others.
+struct ValueWhoseMoveMayThrow
+{
+    explicit ValueWhoseMoveMayThrow(int initial)
+        : number(initial)
+    {
+    }
+
+    ValueWhoseMoveMayThrow(const ValueWhoseMoveMayThrow& other)
+        : number(other.number)
+    {
+        countValueCopy();
+    }
+
+    ValueWhoseMoveMayThrow(ValueWhoseMoveMayThrow&& other) noexcept(false)
+        : number(other.number)
+    {
+        countValueCopy();
+    }
+
+    ValueWhoseMoveMayThrow& operator=(const ValueWhoseMoveMayThrow&) = default;
+    ValueWhoseMoveMayThrow& operator=(ValueWhoseMoveMayThrow&&) = default;
+
+    int number;
+};
+
+/// While one is alive, one copy of a `FailingValue`, or one copy or move
+/// construction of a `ValueWhoseMoveMayThrow`, throws `ValueFailure`: the one
+/// that follows `numAllowed` others.
 class FailedValueCopy
 {
 public:
@@ -207,6 +236,11 @@ std::string textOf(const std::string& value)
 }
 
 std::string textOf(const FailingValue& value)
+{
+    return std::to_string(value.number);
+}
+
+std::string textOf(const ValueWhoseMoveMayThrow& value)
 {
     return std::to_string(value.number);
 }
@@ -1118,6 +1152,10 @@ TEST_CASE("a space that add failed on is as it was and takes the same add afterw
     {
         failEachAdd<oscpm_test::FailedAllocation, FailingValue>();
     }
+    SUBCASE("an allocation fails with values whose move may throw")
+    {
+        failEachAdd<oscpm_test::FailedAllocation, ValueWhoseMoveMayThrow>();
+    }
     SUBCASE("an allocation fails in the first add to a moved-from space")
     {
         failAddToMovedFromSpace();
@@ -1126,6 +1164,10 @@ TEST_CASE("a space that add failed on is as it was and takes the same add afterw
     SUBCASE("the copy of the value throws")
     {
         failEachAdd<FailedValueCopy, FailingValue>();
+    }
+    SUBCASE("the copy or the move of a value whose move may throw throws")
+    {
+        failEachAdd<FailedValueCopy, ValueWhoseMoveMayThrow>();
     }
 }
 
@@ -1143,6 +1185,14 @@ TEST_CASE("a space that copy assignment failed on keeps the addresses and values
     {
         failCopyAssignment<FailedValueCopy, FailingValue>();
     }
+    SUBCASE("an allocation fails with values whose move may throw")
+    {
+        failCopyAssignment<oscpm_test::FailedAllocation, ValueWhoseMoveMayThrow>();
+    }
+    SUBCASE("a copy of a value whose move may throw throws")
+    {
+        failCopyAssignment<FailedValueCopy, ValueWhoseMoveMayThrow>();
+    }
 }
 
 TEST_CASE("a move-only value type is stored and reached through visit")
@@ -1156,6 +1206,151 @@ TEST_CASE("a move-only value type is stored and reached through visit")
     space.visit([&](std::string_view, const std::unique_ptr<int>& value)
         { sum += *value; });
     CHECK(sum == 30);
+}
+
+TEST_CASE("a value type whose move may throw is stored and reached as any other is")
+{
+    static_assert(!std::is_nothrow_move_constructible_v<ValueWhoseMoveMayThrow>);
+    AddressSpace<ValueWhoseMoveMayThrow> space;
+    REQUIRE(space.add(Address("/b"), ValueWhoseMoveMayThrow(2)));
+    REQUIRE(space.add(Address("/a"), ValueWhoseMoveMayThrow(1)));
+    CHECK_FALSE(space.add(Address("/a"), ValueWhoseMoveMayThrow(9)));
+    const Contents contents { { "/a", "1" }, { "/b", "2" } };
+    REQUIRE(contentsOf(space) == contents);
+
+    SUBCASE("find returns the value and null when there is none")
+    {
+        ValueWhoseMoveMayThrow* const found = space.find("/a");
+        REQUIRE(found != nullptr);
+        found->number = 10;
+        const AddressSpace<ValueWhoseMoveMayThrow>& constSpace = space;
+        const ValueWhoseMoveMayThrow* const constFound = constSpace.find("/a");
+        REQUIRE(constFound != nullptr);
+        CHECK(constFound->number == 10);
+        CHECK(space.find("/c") == nullptr);
+    }
+    SUBCASE("visit passes the value and lets the visitor change it")
+    {
+        const oscpm::MatchResult result = space.visit("/*", [](std::string_view, ValueWhoseMoveMayThrow& value)
+            { value.number *= 10; });
+        CHECK(result.matched == 2);
+        CHECK(contentsOf(space) == Contents { { "/a", "10" }, { "/b", "20" } });
+    }
+    SUBCASE("a copy has values of its own")
+    {
+        AddressSpace<ValueWhoseMoveMayThrow> copy(space);
+        copy.find("/a")->number = 10;
+        CHECK(contentsOf(space) == contents);
+        CHECK(contentsOf(copy) == Contents { { "/a", "10" }, { "/b", "2" } });
+    }
+    SUBCASE("a moved space keeps its values")
+    {
+        const AddressSpace<ValueWhoseMoveMayThrow> taken(std::move(space));
+        CHECK(contentsOf(taken) == contents);
+    }
+    SUBCASE("remove unregisters an address")
+    {
+        CHECK(space.remove(Address("/a")));
+        CHECK(space.find("/a") == nullptr);
+        CHECK(contentsOf(space) == Contents { { "/b", "2" } });
+    }
+}
+
+TEST_CASE("remove, visit and find allocate nothing for a value type whose move may throw")
+{
+    AddressSpace<ValueWhoseMoveMayThrow> space;
+    Addresses addresses;
+    for (int i = 10; i < 50; ++i)
+    {
+        addresses.push_back("/m/" + std::to_string(i));
+        REQUIRE(space.add(Address(addresses.back()), ValueWhoseMoveMayThrow(i)));
+    }
+    const Address middle(addresses[addresses.size() / 2]);
+    const std::string_view first = addresses.front();
+
+    const std::size_t before = oscpm_test::allocationCount();
+    const bool removed = space.remove(middle);
+    int sum = 0;
+    const oscpm::MatchResult result = space.visit("/m/1?", [&](std::string_view, const ValueWhoseMoveMayThrow& value)
+        { sum += value.number; });
+    const ValueWhoseMoveMayThrow* const found = space.find(first);
+    const std::size_t after = oscpm_test::allocationCount();
+
+    CHECK(after == before);
+    CHECK(removed);
+    CHECK(result.matched == 10);
+    CHECK(sum == 145);
+    REQUIRE(found != nullptr);
+    CHECK(found->number == 10);
+}
+
+template <typename Container>
+void requireStores()
+{
+    AddressSpace<Container> space;
+    for (const int number : { 2, 1 })
+    {
+        Container container;
+        container.insert(container.end(), number);
+        REQUIRE(space.add(Address("/" + std::to_string(number)), std::move(container)));
+    }
+    Container* const found = space.find("/1");
+    REQUIRE(found != nullptr);
+    found->insert(found->end(), 10);
+    std::vector<std::size_t> sizes;
+    const oscpm::MatchResult result = space.visit("/*", [&](std::string_view, const Container& container)
+        { sizes.push_back(container.size()); });
+    CHECK(result.matched == 2);
+    CHECK(sizes == std::vector<std::size_t> { 2, 1 });
+    CHECK(space.remove(Address("/1")));
+    CHECK(allAddresses(space) == Addresses { "/2" });
+}
+
+TEST_CASE("a standard container is a value type whether or not its move may throw")
+{
+    SUBCASE("std::unordered_set")
+    {
+        requireStores<std::unordered_set<int>>();
+    }
+    SUBCASE("std::set")
+    {
+        requireStores<std::set<int>>();
+    }
+    SUBCASE("std::list")
+    {
+        requireStores<std::list<int>>();
+    }
+    SUBCASE("std::deque")
+    {
+        requireStores<std::deque<int>>();
+    }
+}
+
+TEST_CASE("a value type that is not move-assignable is stored and called")
+{
+    SUBCASE("a lambda's closure type")
+    {
+        int sum = 0;
+        const auto handler = [&sum](int amount)
+        { sum += amount; };
+        AddressSpace<decltype(handler)> space;
+        REQUIRE(space.add(Address("/h/1"), handler));
+        REQUIRE(space.add(Address("/h/2"), handler));
+        CHECK(space.dispatch("/h/*", 5).matched == 2);
+        CHECK(sum == 10);
+    }
+    SUBCASE("a type with a const member")
+    {
+        struct ConstMember
+        {
+            const int number;
+        };
+        AddressSpace<ConstMember> space;
+        REQUIRE(space.add(Address("/a"), ConstMember { 4 }));
+        const ConstMember* const found = space.find("/a");
+        REQUIRE(found != nullptr);
+        CHECK(found->number == 4);
+    }
 }
 
 TEST_CASE("a visitor reaches every matching handler without allocating")
