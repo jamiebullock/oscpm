@@ -35,7 +35,8 @@ constexpr std::size_t kDefaultInlineResults = 1024;
 /// selects for `visit` and `dispatch`. When `T` is callable, each value is an
 /// OSC method and `dispatch` calls the methods a pattern matches. No
 /// member function allocates unless its documentation says so; copying the
-/// space allocates. Not safe for concurrent use.
+/// space allocates. Not safe for concurrent use, `const` calls included: a
+/// `const` `visit` or `dispatch` may write to the space.
 /// @tparam T a move-constructible object type; copying the space also needs
 /// it to be copyable. A `T` whose move construction or move assignment may
 /// throw, or that is not move-assignable, is stored in an allocation of its
