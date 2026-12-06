@@ -1,0 +1,45 @@
+name: Hardware
+
+# Flashes an ESP32-DevKitC attached to a self-hosted runner and replays the
+# conformance corpus on it. The runner is a machine outside GitHub, so the
+# job runs only on code already merged to develop and when started by hand,
+# never on a pull request.
+
+on:
+  push:
+    branches: [develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One board, so one run at a time, and a newer run waits for it.
+concurrency:
+  group: hardware
+  cancel-in-progress: false
+
+jobs:
+  esp32:
+    name: Corpus on an ESP32
+    runs-on: [self-hosted, Linux, X64, esp32]
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          persist-credentials: false
+
+      - uses: arduino/setup-arduino-cli@81d310742121c928ea9c8bbd407b4217b432ae02 # v2.0.0
+        with:
+          version: 1.5.1
+
+      # The runner keeps ~/.arduino15 between jobs, so the core is downloaded
+      # once and installing it again is a check that it is there.
+      - name: Install the core
+        env:
+          URL: https://espressif.github.io/arduino-esp32/package_esp32_index.json
+        run: |
+          arduino-cli core update-index --additional-urls "$URL"
+          arduino-cli core install esp32:esp32@3.3.12 --additional-urls "$URL"
+
+      - name: Flash the board and replay the corpus
+        run: tests/arduino/run_on_board.sh esp32:esp32:esp32 /dev/ttyUSB0
