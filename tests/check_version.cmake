@@ -30,6 +30,7 @@ expect(pass "when VERSION names the newest release" "1.2.3\n" "## [1.2.3] - 2026
 expect(pass "when VERSION is ahead of the newest release" "1.3.0\n" "## [1.2.3] - 2026-01-01" OFF)
 expect(fail "when VERSION is behind the newest release" "1.2.2\n" "## [1.2.3] - 2026-01-01" OFF)
 expect(pass "for a release whose section is in the changelog" "1.2.3\n" "## [1.2.3] - 2026-01-01" ON)
+expect(fail "for a release whose number is written differently in the changelog" "1.2.03\n" "## [1.2.3] - 2026-01-01" ON)
 expect(fail "for a release with no section in the changelog" "1.3.0\n" "## [1.2.3] - 2026-01-01" ON)
 expect(fail "when VERSION has no newline" "1.2.3" "## [1.2.3] - 2026-01-01" OFF)
 expect(fail "when VERSION has a second line" "1.2.3\n\n" "## [1.2.3] - 2026-01-01" OFF)
