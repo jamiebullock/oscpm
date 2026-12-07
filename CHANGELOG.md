@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.11.3] - 2026-12-07
+
+### Changed
+
+- Accept an `AddressSpace` value type whose move construction or move assignment may throw ([#132](https://github.com/jamiebullock/oscpm/pull/132))
+
+### Removed
+
+- Remove the `OSCPM_VERSION` CMake variable ([#137](https://github.com/jamiebullock/oscpm/pull/137))
+
+### Fixed
+
+- Fix a source archive configuring as version 0.0.0 ([#137](https://github.com/jamiebullock/oscpm/pull/137))
+
 ## [0.11.1] - 2026-11-29
 
 ### Changed
@@ -173,6 +187,7 @@
 
 - Add `match`, `isValidAddress`, `isValidPattern` and `kMaxAddressPartLength` ([#2](https://github.com/jamiebullock/oscpm/pull/2))
 
+[0.11.3]: https://github.com/jamiebullock/oscpm/compare/v0.11.1...v0.11.3
 [0.11.1]: https://github.com/jamiebullock/oscpm/compare/v0.11.0...v0.11.1
 [0.11.0]: https://github.com/jamiebullock/oscpm/compare/v0.10.2...v0.11.0
 [0.10.2]: https://github.com/jamiebullock/oscpm/compare/v0.10.1...v0.10.2
