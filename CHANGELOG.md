@@ -8,7 +8,7 @@
 
 ### Removed
 
-- Remove the `OSCPM_VERSION` CMake variable ([#137](https://github.com/jamiebullock/oscpm/pull/137))
+- Remove the override of the version by `-DOSCPM_VERSION` ([#137](https://github.com/jamiebullock/oscpm/pull/137))
 
 ### Fixed
 
