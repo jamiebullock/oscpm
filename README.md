@@ -608,10 +608,9 @@ The presets are:
 
 `DEPENDENCIES.md` lists what is fetched at configure time and why.
 
-The version is the most recent release tag:
-- a clone reads it from git
-- an archive made by `git archive` of Git 2.35 or later carries it in `cmake/ArchiveVersion.txt`
-- any other copy of the source configures as 0.0.0 with a warning unless `-DOSCPM_VERSION=<version>` is passed
+The version is read from the `VERSION` file at the root of the source:
+- on `main` and in the source of a release, it is that release
+- on `develop`, it is the release in development
 
 | Option | Default | Effect |
 | --- | --- | --- |
@@ -625,7 +624,7 @@ The version is the most recent release tag:
 
 ## Versioning
 
-oscpm follows [Semantic Versioning](https://semver.org/). Each release is a `vX.Y.Z` [tag](https://github.com/jamiebullock/oscpm/tags) on `main`, and `develop` receives changes between releases. `CHANGELOG.md` lists what each release changed, and [CONTRIBUTING.md](CONTRIBUTING.md) describes how one is made.
+oscpm follows [Semantic Versioning](https://semver.org/). Each release is a `vX.Y.Z` [tag](https://github.com/jamiebullock/oscpm/tags) on `main`, and from 0.11.3 each is also a [GitHub Release](https://github.com/jamiebullock/oscpm/releases) carrying its section of `CHANGELOG.md`. `develop` receives changes between releases. `CHANGELOG.md` lists what each release changed, and [CONTRIBUTING.md](CONTRIBUTING.md) describes how one is made.
 
 ## Licence
 

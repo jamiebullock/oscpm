@@ -5,7 +5,7 @@
 
 cmake_minimum_required(VERSION 3.26)
 
-include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/ProjectVersion.cmake")
+file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/VERSION" OSCPM_VERSION LIMIT_COUNT 1)
 project(oscpm VERSION ${OSCPM_VERSION} LANGUAGES CXX)
 
 add_library(oscpm INTERFACE)
