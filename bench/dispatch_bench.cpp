@@ -31,8 +31,6 @@ namespace
 
     constexpr int kArgument = 440;
 
-    constexpr std::size_t kModestAdversarialLength = 256;
-
     void receive(int argument)
     {
         benchmark::DoNotOptimize(argument);
@@ -191,13 +189,10 @@ namespace
             benchmark::RegisterBenchmark(nameFor("invoke", pattern.id, space), dispatchRepeatedly, &space, std::string(pattern.text), numExpected);
         }
         benchmark::RegisterBenchmark(std::string("Dispatch/stream/") + space.name, dispatchStream, &space);
-        for (const std::size_t length : { kModestAdversarialLength, oscpm::kMaxPatternLength })
+        for (const AdversarialShape& shape : adversarialShapes())
         {
-            for (const AdversarialShape& shape : adversarialShapes())
-            {
-                const std::string id = std::string(shape.id) + "-" + std::to_string(length);
-                benchmark::RegisterBenchmark(nameFor("adversarial", id, space), visitRepeatedly<UnmemoisedSpace>, &space, adversarialPattern(shape, length), std::size_t { 0 });
-            }
+            const std::string id = std::string(shape.id) + "-" + std::to_string(oscpm::kMaxPatternLength);
+            benchmark::RegisterBenchmark(nameFor("adversarial", id, space), visitRepeatedly<UnmemoisedSpace>, &space, adversarialPattern(shape, oscpm::kMaxPatternLength), std::size_t { 0 });
         }
         const std::string oversized = adversarialPattern(adversarialShapes().front(), kDatagramPatternLength);
         benchmark::RegisterBenchmark(std::string("Dispatch/rejected/") + space.name, dispatchRejected, &space, oversized);
