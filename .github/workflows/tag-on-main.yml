@@ -1,9 +1,9 @@
 name: Tag on main
 
-# main holds releases and is only ever fast-forwarded to develop. Every push
-# to main is tagged; the tag is the only place the version is written down.
-# Each push moves the patch, and a minor or major only when a commit subject
-# since the last tag says (MINOR) or (MAJOR).
+# main holds releases and is only ever fast-forwarded to develop, so every
+# push to main is a release. The job checks that VERSION names the newest
+# release in CHANGELOG.md, tags the pushed commit with it and publishes that
+# release's section of the changelog as a GitHub Release.
 
 on:
   push:
@@ -18,49 +18,56 @@ concurrency:
   queue: max
 
 jobs:
-  tag:
-    name: Tag and push version
+  release:
+    name: Tag and publish the release
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    # Pushing the tag is the one write this workflow makes.
+    # Pushing the tag and creating the release are the writes this job makes.
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
         with:
-          fetch-depth: 0
-          # The token is used by the push step alone, so the version step's
-          # action cannot read it from the workspace.
           persist-credentials: false
 
-      - name: Determine version
-        id: version
-        uses: PaulHatch/semantic-version@9f72830310d5ed81233b641ee59253644cd8a8fc # v6.0.2
-        with:
-          tag_prefix: "v"
-          version_format: "${major}.${minor}.${patch}"
-          # Literal: the parentheses are part of the marker, so prose that
-          # mentions a major version cannot trigger one.
-          major_pattern: "(MAJOR)"
-          minor_pattern: "(MINOR)"
-          search_commit_body: false
+      - name: Check that VERSION is the newest release in the changelog
+        run: cmake -DRELEASE=ON -P cmake/CheckVersion.cmake
 
-      - name: Tag and push version
+      - name: Tag the pushed commit
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ steps.version.outputs.version_tag }}
         run: |
-          echo "Tag to create: $TAG"
-          if git rev-parse "$TAG" >/dev/null 2>&1; then
-            EXISTING="$(git rev-list -n 1 "$TAG")"
-            if [ "$EXISTING" = "$GITHUB_SHA" ]; then
-              echo "Tag $TAG already points at this commit."
+          version="$(tr -d '\r' <VERSION)"
+          tag="v$version"
+          if git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null; then
+            git fetch --quiet origin "refs/tags/$tag:refs/tags/$tag"
+            tagged="$(git rev-list -n 1 "$tag")"
+            if [ "$tagged" = "$GITHUB_SHA" ]; then
+              echo "$tag already points at this commit."
               exit 0
             fi
-            echo "Tag $TAG already exists and points at $EXISTING, not $GITHUB_SHA."
+            echo "$tag already points at $tagged and this push is $GITHUB_SHA: VERSION was not raised for this release."
             exit 1
           fi
           git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git tag -a "$TAG" -m "Release $TAG"
-          git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}" "$TAG"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$tag" -m "oscpm $version"
+          git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$tag"
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="$(tr -d '\r' <VERSION)"
+          tag="v$version"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "The release $tag exists."
+            exit 0
+          fi
+          awk -v heading="## [$version] - " '
+              index($0, heading) == 1 { found = 1; next }
+              found && /^## / { exit }
+              found { print }
+          ' CHANGELOG.md >"$RUNNER_TEMP/notes.md"
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "oscpm $version" --notes-file "$RUNNER_TEMP/notes.md"

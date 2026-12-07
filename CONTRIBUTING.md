@@ -9,9 +9,8 @@
 ## Commits and pull requests
 
 - Commit subjects and pull request titles use Conventional Commit prefixes: `feat:`, `fix:`, `perf:`, `docs:`, `refactor:`, `test:`, `ci:`, `chore:`. The pull request title becomes the commit subject on `develop`.
-- A title containing `(MINOR)` or `(MAJOR)` moves that part of the version at the next release. Nothing else affects the version.
 - A pull request fills every section of the template. The Summary opens with "This PR" and a verb in lower case, and Changes is one bullet per change.
-- `CHANGELOG.md` is written in the pull request that makes a release, by the rules under [Changelog](#changelog). No other pull request changes it.
+- `CHANGELOG.md` and `VERSION` are changed by the pull request that makes a release, the changelog by the rules under [Changelog](#changelog). No other pull request changes them.
 - Before pushing, build and test locally with the format check on:
 
   ```sh
@@ -88,11 +87,11 @@ CI also checks the title and the description of a pull request: the title with `
 
 ## Releases
 
-The version is not set anywhere in the tree. A release is a `vX.Y.Z` tag on `main`, created by `.github/workflows/tag-on-main.yml` on each push to `main`, and CMake reads the latest tag back with `git describe`. The version is the last tag plus one patch, or the next minor or major when a commit subject since the last tag carries `(MINOR)` or `(MAJOR)`. Several such commits still move it once.
+`VERSION` holds the version, one line of the form `X.Y.Z`. On `main` it is the newest release in `CHANGELOG.md`. On `develop` it is the release in development, which may be ahead of the newest release in the changelog and is never behind it. A test checks that it is not behind. The release pull request chooses the version by [Semantic Versioning](https://semver.org/): while the major is 0, a release that can break a caller's code moves the minor.
 
 To make a release:
 
-1. On `develop`, merge a pull request that adds the release to `CHANGELOG.md`: its heading with the version and the date, its entries and its compare link.
+1. On `develop`, merge a pull request that adds the release to `CHANGELOG.md` (its heading with the version and the date, its entries and its compare link) and sets `VERSION` to that version, unless it is that version already. `cmake -DRELEASE=ON -P cmake/CheckVersion.cmake` passes once the two agree.
 2. Fast-forward `main` to `develop`:
 
    ```sh
@@ -100,5 +99,5 @@ To make a release:
    ```
 
    A pull request from `develop` to `main` is not a substitute: the repository squash-merges pull requests, and a squash would put a commit on `main` that `develop` does not have.
-3. The workflow tags the new tip of `main`.
+3. `.github/workflows/tag-on-main.yml` runs the same check, tags the new tip of `main` `vX.Y.Z` and publishes the release's section of the changelog as a GitHub Release. It fails when `VERSION` differs from the newest release in the changelog, or when the tag already exists on another commit, which means `VERSION` was not raised. Every push to `main` is a release.
 4. Pin [oscpm-bench](https://github.com/jamiebullock/oscpm-bench) to the new tag, run its `report.py`, and replace the comparison in the README's Performance section with its output by a pull request on `develop`.
