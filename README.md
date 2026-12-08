@@ -540,7 +540,7 @@ With GCC's standard library, oscpm needs libstdc++ 8 or later. The Arduino cores
 On a microcontroller:
 - use `AddressSpace<T, false>`, which has no memo ([Choosing a Call](#choosing-a-call))
 - register only the addresses the device handles
-- refuse a pattern longer than the device's addresses need before calling `dispatch`. About twice the longest registered address leaves room for a class or a brace list in each part
+- refuse a pattern longer than the device's senders need before calling `dispatch`. The cap admits the longest registered address and the longest pattern a sender uses, brace lists included. The 32 bytes below suit the space measured here, whose longest address is 15 bytes
 
 ```cpp
 constexpr std::size_t maxPatternLength = 32;
