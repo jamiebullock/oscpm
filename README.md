@@ -516,19 +516,20 @@ Without CMake, put `include/` on the include path. `oscpm/oscpm.h` includes ever
 
 | Platform | Toolchain | Checked |
 | --- | --- | --- |
-| Linux | GCC, Clang | CI |
-| macOS | AppleClang | CI |
-| Windows | MSVC | CI |
-| ESP8266 | `esp8266:esp8266` core | CI |
-| Raspberry Pi Pico | `rp2040:rp2040` core | CI |
-| Raspberry Pi Pico 2 | `rp2040:rp2040` core | `arduino-cli`, 2026-10-10 |
-| ESP32 | `esp32:esp32` core | CI |
-| STM32 Nucleo F401RE | `STMicroelectronics:stm32` core | `arduino-cli`, 2026-10-10 |
-| Teensy LC, Teensy 4.1 | `teensy:avr` core | `arduino-cli`, 2026-10-10 |
-| Arduino Giga R1, Arduino UNO Q | `arduino:zephyr_main` and `arduino:zephyr` cores | `arduino-cli`, 2026-10-10 |
-| Adafruit Feather nRF52840 | `adafruit:nrf52` core, with `-std=gnu++17` and `-lstdc++` | `arduino-cli`, 2026-10-10 |
+| Linux | GCC, Clang | built and tested in CI |
+| macOS | AppleClang | built and tested in CI |
+| Windows | MSVC | built and tested in CI |
+| Linux on 32-bit ARM, and on big-endian s390x | GCC 13 cross compilers | tested under `qemu-user` at v0.12.0, 2026-12-08 |
+| ESP32 | `esp32:esp32` core | compiled in CI, and the conformance corpus run on a board in CI |
+| ESP8266 | `esp8266:esp8266` core | compiled in CI |
+| Raspberry Pi Pico | `rp2040:rp2040` core | compiled in CI |
+| Raspberry Pi Pico 2 | `rp2040:rp2040` core | compiled by hand at v0.12.0, 2026-12-08 |
+| STM32 Nucleo F401RE | `STMicroelectronics:stm32` core | compiled by hand at v0.12.0, 2026-12-08 |
+| Teensy LC, Teensy 4.1 | `teensy:avr` core | compiled by hand at v0.12.0, 2026-12-08 |
+| Arduino Giga R1, Arduino UNO Q | `arduino:zephyr_main` and `arduino:zephyr` cores | compiled by hand at v0.12.0, 2026-12-08 |
+| Adafruit Feather nRF52840 | `adafruit:nrf52` core, with `-std=gnu++17` and `-lstdc++` | compiled by hand at v0.12.0, 2026-12-08 |
 
-The rows marked CI are built on every push and pull request to `develop`.
+CI builds on every pull request to `develop` and every push to it. The corpus runs on the ESP32 on every push to `develop`.
 
 Each Arduino row compiles the sketch in `tests/arduino` at the core's default flags, apart from the one whose core defaults to an earlier C++ standard. The sketch's address space is an `AddressSpace<float, false>`, which has no memo.
 
