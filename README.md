@@ -480,7 +480,7 @@ An `AddressSpace` is not safe for concurrent use. Calls on one space from more t
 - have stack size fixed at compile time
 - look up a literal or memoised pattern without matching it against the registered addresses
 
-The slowest pattern found for its length is `//` and one part of `*{,a}` repeated. One `visit` of it into the 1,856 addresses of the [Performance](#performance) space takes, on an Apple M4:
+The slowest pattern found for its length is `//` and one part: `*{,a}` repeated, then `a` up to a final `b` that no part of a registered address ends in. oscpm-bench builds it in `longestDispatchPattern` in `src/space.cpp`. One `visit` of it into the 1,856 addresses of the [Performance](#performance) space takes, on an Apple M4:
 - 21 ms at 256 bytes, `kMaxPatternLength`
 - 5.0 ms at 64 bytes
 
