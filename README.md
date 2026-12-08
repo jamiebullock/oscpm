@@ -352,6 +352,12 @@ void loop()
 | `//` | zero or more whole parts | `/a//c` | `/a/c`, `/a/b/c` | `/ab/c` |
 | anything else | itself | `/synth` | `/synth` | `/Synth` |
 
+Patterns and addresses are ASCII, as the OSC 1.0 specification requires. A received pattern with a byte above 0x7F, such as `"/caf\xC3\xA9"` (an accented e in UTF-8):
+- answers `false` from `match`
+- fails with `IllegalByte` from `visit` and `dispatch`, unless the scan reaches another fault first, such as an unterminated class
+
+`Address::parse` refuses an address with such a byte, so none can be registered.
+
 Where the [OSC 1.0 specification](https://opensoundcontrol.stanford.edu/spec-1_0.html) leaves a case open, oscpm does the following.
 
 ### Parts and Slashes
