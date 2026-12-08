@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.12.0] - 2026-12-08
+
+### Changed
+
+- **Breaking:** reduce `kMaxPatternLength` from 1,024 to 256 ([#139](https://github.com/jamiebullock/oscpm/pull/139))
+
 ## [0.11.3] - 2026-12-07
 
 ### Changed
@@ -187,6 +193,7 @@
 
 - Add `match`, `isValidAddress`, `isValidPattern` and `kMaxAddressPartLength` ([#2](https://github.com/jamiebullock/oscpm/pull/2))
 
+[0.12.0]: https://github.com/jamiebullock/oscpm/compare/v0.11.3...v0.12.0
 [0.11.3]: https://github.com/jamiebullock/oscpm/compare/v0.11.1...v0.11.3
 [0.11.1]: https://github.com/jamiebullock/oscpm/compare/v0.11.0...v0.11.1
 [0.11.0]: https://github.com/jamiebullock/oscpm/compare/v0.10.2...v0.11.0
