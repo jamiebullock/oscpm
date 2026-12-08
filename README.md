@@ -480,6 +480,12 @@ An `AddressSpace` is not safe for concurrent use. Calls on one space from more t
 - have stack size fixed at compile time
 - look up a literal or memoised pattern without matching it against the registered addresses
 
+The slowest pattern found for its length is `//` and one part of `*{,a}` repeated. One `visit` of it into the 1,856 addresses of the [Performance](#performance) space takes, on an Apple M4:
+- 21 ms at 256 bytes, `kMaxPatternLength`
+- 5.0 ms at 64 bytes
+
+The time grows about in proportion to the length of the pattern. A receiver with a shorter deadline can refuse a pattern longer than its addresses need before it calls `visit` or `dispatch`.
+
 CI runs the test suite and [conformance corpus](#conformance-corpus) under `AddressSanitizer` and `UndefinedBehaviorSanitizer` on every pull request to `develop` and every push to it. A passing run means the sanitizers reported none of the following on the tested code paths:
 - an out-of-bounds or use-after-free memory access
 - undefined behaviour of a kind `UndefinedBehaviorSanitizer` checks
@@ -535,8 +541,8 @@ With GCC's standard library, oscpm needs libstdc++ 8 or later. The Arduino cores
 - Processor: Apple M4
 - Operating system: macOS 27.2.1
 - Compiler: AppleClang 21.0.0.21000401, `-O3 -DNDEBUG`
-- oscpm: v0.11.1, measured 2026-11-30
-- oscpm-bench: 0d10ba4
+- oscpm: v0.12.0, measured 2026-12-08
+- oscpm-bench: 79be179
 - Comparators: liblo 0.36 (025f277), libo master, 2023-07-16 (874edd2), CNMAT OSC 4.0.0 (d0a965d), rtosc v0.3.1 (f3882fe), oscpkt 1.2, JUCE 9.0.4 (3fb5cbc)
 - Method: median wall-clock time in nanoseconds of 10 repetitions; a ratio is the comparator's time over oscpm's, and the geometric mean is over the cases both took, leaving out the backtracking case
 - Precision: a time can differ by about 20% between two builds of the same source, depending on where the linker places the code
@@ -546,39 +552,41 @@ With GCC's standard library, oscpm needs libstdc++ 8 or later. The Arduino cores
 
 | Case | oscpm::match | liblo | libo | CNMAT OSC | rtosc | oscpkt |
 |---|---:|---:|---:|---:|---:|---:|
-| literal | 14.2 | 24.1 (1.7x) | 49.6 (3.5x) | 7.38 (0.5x) | 37.5 (2.6x) | 17.5 (1.2x) |
-| question | 29.9 | 13.1 (0.4x) | 24.6 (0.8x) | 31.7 (1.1x) | - | 9.72 (0.3x) |
-| star | 50.3 | 26.1 (0.5x) | 51.7 (1.0x) | 61.7 (1.2x) | 39.5 (0.8x) | 21.0 (0.4x) |
-| class | 61.6 | 25.6 (0.4x) | 49.1 (0.8x) | 61.2 (1.0x) | - | 19.6 (0.3x) |
-| list | 66.7 | 31.0 (0.5x) | 59.9 (0.9x) | 67.3 (1.0x) | 37.1 (0.6x) | 26.4 (0.4x) |
-| descendant | 36.9 | 26.3 (0.7x) | - | - | - | 29.0 (0.8x) |
-| combined | 95.5 | 33.7 (0.4x) | 58.4 (0.6x) | 66.4 (0.7x) | - | 29.4 (0.3x) |
-| combined-miss | 90.7 | 56.5 (0.6x) | 53.1 (0.6x) | 60.8 (0.7x) | - | 28.4 (0.3x) |
-| backtracking | 142 | 230,391 (1617.1x) | 446,559 (3134.3x) | 538,418 (3779.1x) | - | 461,895 (3242.0x) |
-| geometric mean | 1.00x | 0.57x over 8 | 0.96x over 7 | 0.85x over 7 | 1.05x over 3 | 0.45x over 8 |
+| literal | 14.6 | 24.9 (1.7x) | 50.0 (3.4x) | 5.99 (0.4x) | 40.1 (2.8x) | 17.8 (1.2x) |
+| question | 30.7 | 13.4 (0.4x) | 25.1 (0.8x) | 31.9 (1.0x) | - | 9.82 (0.3x) |
+| star | 52.8 | 26.9 (0.5x) | 52.0 (1.0x) | 59.3 (1.1x) | 40.6 (0.8x) | 21.2 (0.4x) |
+| class | 63.3 | 26.5 (0.4x) | 49.5 (0.8x) | 57.6 (0.9x) | - | 19.8 (0.3x) |
+| list | 66.1 | 32.0 (0.5x) | 60.3 (0.9x) | 62.7 (0.9x) | 39.0 (0.6x) | 25.9 (0.4x) |
+| descendant | 38.7 | 27.1 (0.7x) | - | - | - | 29.2 (0.8x) |
+| combined | 94.6 | 34.6 (0.4x) | 57.8 (0.6x) | 65.5 (0.7x) | - | 30.1 (0.3x) |
+| combined-miss | 91.6 | 57.6 (0.6x) | 52.8 (0.6x) | 60.2 (0.7x) | - | 27.8 (0.3x) |
+| backtracking | 143 | 235,055 (1645.8x) | 458,959 (3213.6x) | 558,454 (3910.2x) | - | 466,095 (3263.5x) |
+| geometric mean | 1.00x | 0.58x over 8 | 0.95x over 7 | 0.79x over 7 | 1.08x over 3 | 0.44x over 8 |
 
 **Parsed before the timed loop**
 
 | Case | Pattern::matches | JUCE |
 |---|---:|---:|
-| literal | 1.50 | 3.24 (2.2x) |
-| question | 19.7 | 23.3 (1.2x) |
-| star | 30.4 | 43.4 (1.4x) |
-| class | 37.3 | 65.0 (1.7x) |
-| list | 44.9 | 171 (3.8x) |
-| descendant | 22.8 | - |
-| combined | 65.4 | 191 (2.9x) |
-| combined-miss | 62.5 | 186 (3.0x) |
-| backtracking | 130 | 551,970 (4258.1x) |
-| geometric mean | 1.00x | 2.15x over 7 |
+| literal | 1.50 | 3.30 (2.2x) |
+| question | 19.3 | 26.3 (1.4x) |
+| star | 29.8 | 47.6 (1.6x) |
+| class | 35.7 | 65.7 (1.8x) |
+| list | 43.7 | 170 (3.9x) |
+| descendant | 25.0 | - |
+| combined | 60.7 | 189 (3.1x) |
+| combined-miss | 58.9 | 186 (3.1x) |
+| backtracking | 128 | 599,400 (4672.4x) |
+| geometric mean | 1.00x | 2.30x over 7 |
 
 **Dispatch into a space of 1,856 addresses**
 
 | Case | AddressSpace | liblo | rtosc |
 |---|---:|---:|---:|
-| literal | 4.39 | 1,301 (296.6x) | 100 (22.8x) |
-| pattern | 49,966 | 61,325 (1.2x) | - |
-| pattern-repeated | 51.1 | - | - |
+| literal | 4.34 | 1,305 (300.4x) | 99.2 (22.8x) |
+| pattern | 49,754 | 61,370 (1.2x) | - |
+| pattern-repeated | 51.6 | - | - |
+| longest-256 | 21,201,074 | - | - |
+| longest-64 | 4,988,900 | - | - |
 
 ### Running the Benchmarks
 
