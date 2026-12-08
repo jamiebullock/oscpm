@@ -484,7 +484,7 @@ The slowest pattern found for its length is `//` and one part: `*{,a}` repeated,
 - 21 ms at 256 bytes, `kMaxPatternLength`
 - 5.0 ms at 64 bytes
 
-The time grows about in proportion to the length of the pattern. A receiver with a shorter deadline can refuse a pattern longer than its addresses need before it calls `visit` or `dispatch`.
+The time grows about in proportion to the length of the pattern. A receiver with a shorter deadline can refuse a pattern longer than its addresses need before it calls `visit` or `dispatch`. [Embedded Use](#embedded-use) gives the times on a microcontroller.
 
 CI runs the test suite and [conformance corpus](#conformance-corpus) under `AddressSanitizer` and `UndefinedBehaviorSanitizer` on every pull request to `develop` and every push to it. A passing run means the sanitizers reported none of the following on the tested code paths:
 - an out-of-bounds or use-after-free memory access
@@ -534,6 +534,46 @@ CI builds on every pull request to `develop` and every push to it. A push to `de
 Each Arduino row compiles the sketch in `tests/arduino` at the core's default flags, apart from the one whose core defaults to an earlier C++ standard. The sketch's address space is an `AddressSpace<float, false>`, which has no memo.
 
 With GCC's standard library, oscpm needs libstdc++ 8 or later. The Arduino cores built on GCC 7 (`arduino:renesas_uno` and `arduino:samd`) do not compile it.
+
+## Embedded Use
+
+On a microcontroller:
+- use `AddressSpace<T, false>`, which has no memo ([Choosing a Call](#choosing-a-call))
+- register only the addresses the device handles
+- refuse a pattern longer than the device's senders need before calling `dispatch`. The cap admits the longest registered address and the longest pattern a sender uses, brace lists included. The 32 bytes below suit the space measured here, whose longest address is 15 bytes
+
+```cpp
+constexpr std::size_t maxPatternLength = 32;
+
+void onMessage(MicroOscMessage& message)
+{
+    const char* pattern = message.getOscAddress();
+    if (std::strlen(pattern) <= maxPatternLength)
+    {
+        methods.dispatch(pattern, message);
+    }
+}
+```
+
+These figures were measured with those settings on an ESP32-DevKitC at 240 MHz, with oscpm v0.12.0 and the `esp32:esp32` core 3.3.12, receiving through MicroOsc over Wi-Fi UDP. The space held synth and mixer addresses such as `/synth/1/cutoff` and `/mixer/8/level`, 32 in all, and in a second run also `/fx/1/param1` to `/fx/8/param12`, 128 in all. A sender sent 200 messages a second for 60 seconds:
+- 94% to registered literal addresses
+- 5% wildcard patterns such as `/mixer/*/mute` and `/synth/[1-4]/gate`
+- 1% to addresses not registered
+
+Each `dispatch` was timed in CPU cycles:
+
+| | 32 addresses | 128 addresses |
+| --- | ---: | ---: |
+| Heap used by the space | 2,164 bytes | 8,316 bytes |
+| Literal address: median, 99th percentile, maximum (microseconds) | 5.6, 7.8, 38 | 3.2, 4.8, 30 |
+| Wildcard pattern: median, 99th percentile, maximum (microseconds) | 75, 122, 153 | 125, 173, 193 |
+
+The [slowest pattern found](#guarantees), sent once a second in the same traffic at the cap's length, took:
+- 3.9 ms at 32 bytes into 32 addresses
+- 9.0 ms at 64 bytes into 32 addresses
+- 35 ms at 64 bytes into 128 addresses
+
+On this board the slowest `dispatch` takes about 4 microseconds for each byte of the pattern and each registered address of three parts, and longer for addresses of more parts. While a `dispatch` runs, the receiver does not read its socket, and a datagram that arrives when the socket's buffer is full is dropped.
 
 ## Performance
 
