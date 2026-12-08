@@ -17,7 +17,7 @@ constexpr std::size_t kMaxAddressPartLength = 255;
 
 /// The maximum length, in bytes, of a pattern containing a wildcard, class,
 /// brace list or "//". A literal pattern has no limit.
-constexpr std::size_t kMaxPatternLength = 1024;
+constexpr std::size_t kMaxPatternLength = 256;
 
 /// The longest pattern whose matches are kept; a longer one is matched afresh
 /// every time.

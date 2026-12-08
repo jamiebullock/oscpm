@@ -802,7 +802,7 @@ TEST_CASE("a space without a memo and a copy of it match parts of up to the grea
     const std::string shorter = "/" + std::string(oscpm::kMaxAddressPartLength - 1, 'a');
     const std::string overHalf = "/" + std::string(oscpm::kMaxAddressPartLength / 2 + 1, 'a');
     AddressSpace<int, false> space;
-    populate(space, { longest + "/b", shorter + "/b", overHalf + "/c", longest + longest + "/b", "/b" + longest, "/b" });
+    populate(space, { longest, longest + "/b", shorter + "/b", overHalf + "/c", longest + longest + "/b", "/b" + longest, "/b" });
     const AddressSpace<int, false> copy(space);
     for (const AddressSpace<int, false>* held : { &std::as_const(space), &copy })
     {
@@ -811,7 +811,7 @@ TEST_CASE("a space without a memo and a copy of it match parts of up to the grea
         CHECK(matchingAddresses(*held, "//b") == Addresses { shorter + "/b", longest + longest + "/b", longest + "/b", "/b" });
         CHECK(matchingAddresses(*held, "/b/*") == Addresses { "/b" + longest });
         CHECK(matchingAddresses(*held, "/*/c") == Addresses { overHalf + "/c" });
-        CHECK(matchingAddresses(*held, "/" + std::string(oscpm::kMaxAddressPartLength, '?') + "/*") == Addresses { longest + "/b" });
+        CHECK(matchingAddresses(*held, "/" + std::string(oscpm::kMaxAddressPartLength, '?')) == Addresses { longest });
     }
 }
 
@@ -901,17 +901,18 @@ TEST_CASE("a visitor may visit the same space while a memoised result is deliver
 TEST_CASE("a result larger than the inline limit and a pattern longer than the memo limit are still delivered in full")
 {
     CHECK(oscpm::kMaxMemoPatternLength == 256);
+    const std::string longAddress = "/a/" + std::string(200, 'b') + "/" + std::string(100, 'c');
+    REQUIRE(longAddress.size() > oscpm::kMaxMemoPatternLength);
     AddressSpace<int, true, 2, 2> space;
-    populate(space, { "/a/1", "/a/2", "/a/3", "/a/4" });
+    populate(space, { "/a/1", "/a/2", "/a/3", "/a/4", longAddress });
     for (int round = 0; round < 2; ++round)
     {
         CHECK(matchingAddresses(space, "/a/*") == Addresses { "/a/1", "/a/2", "/a/3", "/a/4" });
         CHECK(matchingAddresses(space, "/a/[12]") == Addresses { "/a/1", "/a/2" });
     }
-    const std::string longPattern = "/a/*" + std::string(oscpm::kMaxMemoPatternLength, '*');
     for (int round = 0; round < 2; ++round)
     {
-        CHECK(matchingAddresses(space, longPattern) == Addresses { "/a/1", "/a/2", "/a/3", "/a/4" });
+        CHECK(matchingAddresses(space, longAddress) == Addresses { longAddress });
     }
 }
 
@@ -1605,7 +1606,8 @@ TEST_CASE("visit and find allocate nothing")
         addresses.push_back("/synth/" + std::to_string(i) + "/freq");
     }
     populate(space, addresses);
-    const std::string unmemoised = "/synth/*/freq" + std::string(oscpm::kMaxMemoPatternLength, '*');
+    AddressSpace<int, false> unmemoisedSpace;
+    populate(unmemoisedSpace, addresses);
     std::size_t visited = 0;
     const auto count = [&](std::string_view, const int&)
     { ++visited; };
@@ -1614,7 +1616,7 @@ TEST_CASE("visit and find allocate nothing")
     const oscpm::MatchResult literalResult = space.visit("/synth/42/freq", count);
     const oscpm::MatchResult wildcardResult = space.visit("/synth/?/freq", count);
     const oscpm::MatchResult wildcardAgainResult = space.visit("/synth/?/freq", count);
-    const oscpm::MatchResult unmemoisedResult = space.visit(unmemoised, count);
+    const oscpm::MatchResult unmemoisedResult = unmemoisedSpace.visit("/synth/*/freq", count);
     space.visit(count);
     const oscpm::MatchResult malformedResult = space.visit("/synth/[4/freq", count);
     const oscpm::MatchResult absentResult = space.visit("/synth/42/gain", count);

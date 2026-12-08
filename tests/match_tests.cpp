@@ -68,9 +68,9 @@ SlowMatchCase manyBraceLists()
     return { "many brace lists", "/" + repeated("{a,aa}", 40) + "b", longPartAddress() };
 }
 
-SlowMatchCase thousandEmptyBraceMembers()
+SlowMatchCase manyEmptyBraceMembers()
 {
-    return { "a brace list with a thousand empty members", "/{" + repeated(",", 1000) + "}b", longPartAddress() };
+    return { "a brace list with 250 empty members", "/{" + repeated(",", 250) + "}b", longPartAddress() };
 }
 
 SlowMatchCase manyDescendantOperators()
@@ -161,9 +161,8 @@ TEST_CASE("matchParsed agrees with matching one part at a time on empty parts an
 
 TEST_CASE("a wildcard pattern longer than the supported length is reported and matches nothing")
 {
-    CHECK(oscpm::kMaxPatternLength == 1024);
-    const std::string part = "/" + std::string(oscpm::kMaxAddressPartLength, 'a');
-    const std::string address = part + part + part + part;
+    CHECK(oscpm::kMaxPatternLength == 256);
+    const std::string address = "/" + std::string(oscpm::kMaxAddressPartLength, 'a');
     const std::string longest = "/*" + address.substr(2);
     const std::string tooLong = longest + "a";
     REQUIRE(longest.size() == oscpm::kMaxPatternLength);
@@ -194,7 +193,7 @@ TEST_CASE("a literal pattern longer than the wildcard limit parses and matches")
 TEST_CASE("a fault before the length limit is reported ahead of the length")
 {
     CHECK(faults(Pattern::parse("/[" + std::string(2000, 'a')), PatternError::UnterminatedClass));
-    CHECK(faults(Pattern::parse("/" + std::string(1000, 'a') + "{" + std::string(2000, 'a')), PatternError::UnterminatedBraces));
+    CHECK(faults(Pattern::parse("/" + std::string(100, 'a') + "{" + std::string(2000, 'a')), PatternError::UnterminatedBraces));
     CHECK(faults(Pattern::parse("/" + std::string(1000, 'a') + "[" + std::string(100, 'b') + "]"), PatternError::PatternTooLong));
     CHECK(faults(Pattern::parse("/" + std::string(1100, 'a') + "["), PatternError::PatternTooLong));
 }
@@ -212,7 +211,14 @@ TEST_CASE("every construct matches a part either side of each multiple of 64 byt
         for (const std::string& pattern : { "/" + allButLast + "?", std::string("/*a"), "/" + allButLast + "[a-c]", "/" + allButLast + "{x,a}", std::string("/*a*"), "/" + allButLastTwo + "*a" })
         {
             INFO("pattern " << pattern);
-            CHECK(match(pattern, "/" + part));
+            if (pattern.size() > oscpm::kMaxPatternLength)
+            {
+                CHECK(faults(Pattern::parse(pattern), PatternError::PatternTooLong));
+            }
+            else
+            {
+                CHECK(match(pattern, "/" + part));
+            }
         }
         CHECK_FALSE(match("/*a", "/" + lastByteDiffers));
         CHECK_FALSE(match("/" + allButLast + "[!b]", "/" + lastByteDiffers));
@@ -223,7 +229,7 @@ TEST_CASE("every construct matches a part either side of each multiple of 64 byt
 
 TEST_CASE("a pattern with many ways to match a prefix parses and fails to match in bounded time")
 {
-    const SlowMatchCase cases[] = { manyStars(), manyBraceLists(), thousandEmptyBraceMembers(), manyDescendantOperators() };
+    const SlowMatchCase cases[] = { manyStars(), manyBraceLists(), manyEmptyBraceMembers(), manyDescendantOperators() };
     for (const SlowMatchCase& slow : cases)
     {
         INFO(slow.description);
