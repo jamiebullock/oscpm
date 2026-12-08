@@ -529,7 +529,7 @@ Without CMake, put `include/` on the include path. `oscpm/oscpm.h` includes ever
 | Arduino Giga R1, Arduino UNO Q | `arduino:zephyr_main` and `arduino:zephyr` cores | compiled by hand at v0.12.0, 2026-12-08 |
 | Adafruit Feather nRF52840 | `adafruit:nrf52` core, with `-std=gnu++17` and `-lstdc++` | compiled by hand at v0.12.0, 2026-12-08 |
 
-CI builds on every pull request to `develop` and every push to it. The corpus runs on the ESP32 on every push to `develop`.
+CI builds on every pull request to `develop` and every push to it. A push to `develop` runs the corpus on the ESP32. One run goes at a time, and a newer push replaces a run still waiting.
 
 Each Arduino row compiles the sketch in `tests/arduino` at the core's default flags, apart from the one whose core defaults to an earlier C++ standard. The sketch's address space is an `AddressSpace<float, false>`, which has no memo.
 
