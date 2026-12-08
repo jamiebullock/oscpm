@@ -119,7 +119,7 @@ const std::vector<AdversarialShape>& adversarialShapes()
         { "stars", "/", "*a", "*b" },
         { "descendant-stars", "//", "*a", "*b" },
         { "descendant-chain", "", "//*", "" },
-        { "descendant-empty-members", "//", "*{,a}", "b" },
+        { "descendant-empty-members", "//", "*{,a}", "aaab" },
         { "question-run", "/", "?", "" },
         { "class-members", "/[", "a", "]" },
         { "class-run", "/", "[a-z]", "" },
