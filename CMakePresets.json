@@ -17,7 +17,8 @@
       "displayName": "Debug (Ninja)",
       "inherits": "ninja-base",
       "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "Debug"
+        "CMAKE_BUILD_TYPE": "Debug",
+        "OSCPM_CHECK_FORMAT": "ON"
       }
     },
     {
@@ -25,7 +26,8 @@
       "displayName": "Release (Ninja)",
       "inherits": "ninja-base",
       "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "Release"
+        "CMAKE_BUILD_TYPE": "Release",
+        "OSCPM_CHECK_FORMAT": "ON"
       }
     },
     {
