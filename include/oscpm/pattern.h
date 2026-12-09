@@ -21,37 +21,46 @@
 namespace oscpm
 {
 
-/// A validated address pattern. Holds a view of the caller's bytes, which
-/// must outlive every use and stay unchanged; copying the value copies the
-/// view.
+/// An OSC address pattern that has been checked for validity.
+///
+/// A Pattern does not own its text. It holds a view of the string it was
+/// created from, so that string must stay alive and unmodified for as long
+/// as the Pattern is in use. Copying a Pattern copies the view.
+///
+/// @see Address, match
 class Pattern
 {
 public:
-    /// Parses `text`, yielding the pattern or the first fault.
+    /// Creates a Pattern from text, or returns the first error found in
+    /// the text.
     [[nodiscard]] static constexpr Expected<Pattern, PatternError> parse(std::string_view text OSCPM_LIFETIMEBOUND) noexcept;
 
-    /// Parses `text`, calling `std::abort` on the first fault. In a constant
-    /// expression a fault is a compile error. Use this constructor for text
-    /// the program controls, and `parse` for other text.
+    /// Creates a Pattern from text that is known to be valid.
+    ///
+    /// Invalid text calls `std::abort`, or fails to compile when this is
+    /// evaluated in a constant expression. Use `parse` for text that comes
+    /// from outside the program.
     constexpr explicit Pattern(std::string_view text OSCPM_LIFETIMEBOUND) noexcept
         : Pattern(text, detail::scanPattern(text))
     {
     }
 
-    /// Whether this pattern matches `address`.
+    /// Returns true if this pattern matches the address.
     [[nodiscard]] constexpr bool matches(const Address& address) const noexcept
     {
         return m_isLiteral ? address.text() == m_text : detail::matchParsed(m_text, address.text());
     }
 
-    /// The bytes this pattern was parsed from.
+    /// Returns the text the pattern was created from.
     constexpr std::string_view text() const noexcept
     {
         return m_text;
     }
 
-    /// Whether the pattern is free of wildcards, classes, brace lists and "//",
-    /// so that it matches only the address equal to its text.
+    /// Returns true if the pattern has no wildcard, class, brace list or
+    /// "//".
+    ///
+    /// A literal pattern matches one address: the one equal to its text.
     constexpr bool isLiteral() const noexcept
     {
         return m_isLiteral;
@@ -92,7 +101,9 @@ constexpr Expected<Pattern, PatternError> Pattern::parse(std::string_view text) 
     return Pattern(Validated { }, text, scan.isLiteral);
 }
 
-/// Whether `pattern` matches `address`, and false when either is malformed.
+/// Returns true if `pattern` matches `address`.
+///
+/// Returns false if either one is malformed.
 [[nodiscard]] constexpr bool match(std::string_view pattern, std::string_view address) noexcept
 {
     const Expected<Pattern, PatternError> parsedPattern = Pattern::parse(pattern);

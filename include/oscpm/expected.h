@@ -31,10 +31,15 @@ namespace detail
 
 }
 
-/// Either a `T` or the error `E` that prevented one, with the member names of
-/// `std::expected`. `operator*` or `operator->` on an error and `error()` on
-/// a value call `std::abort`.
-/// @tparam E a scoped enumeration that neither converts to nor from `T`
+/// Holds either a value or the error that explains why there isn't one.
+///
+/// This is a subset of C++23's `std::expected` with the same member names.
+/// Reading the value of an Expected that contains an error, or the error
+/// of one that contains a value, calls `std::abort`.
+///
+/// @tparam T  the value type
+/// @tparam E  the error type: a scoped enum that does not convert to or
+///            from `T`
 template <typename T, typename E>
 class Expected
 {
@@ -42,64 +47,54 @@ class Expected
     static_assert(!std::is_convertible_v<E, T> && !std::is_convertible_v<T, E>, "Expected needs a T and an E that do not convert to each other");
 
 public:
-    /// Constructs an `Expected` that holds `value`.
     constexpr Expected(T value)
         : m_storage(std::in_place_index<kValue>, std::move(value))
     {
     }
 
-    /// Constructs an `Expected` that holds `error`.
     constexpr Expected(E error)
         : m_storage(std::in_place_index<kError>, error)
     {
     }
 
-    /// Whether this holds a `T`.
     constexpr bool has_value() const noexcept
     {
         return m_storage.index() == kValue;
     }
 
-    /// `has_value()`.
     constexpr explicit operator bool() const noexcept
     {
         return has_value();
     }
 
-    /// The `T`. Requires `has_value()`.
     constexpr const T& operator*() const&
     {
         requireValue();
         return std::get<kValue>(m_storage);
     }
 
-    /// The `T`. Requires `has_value()`.
     constexpr T& operator*() &
     {
         requireValue();
         return std::get<kValue>(m_storage);
     }
 
-    /// The `T`, to move from. Requires `has_value()`.
     constexpr T&& operator*() &&
     {
         requireValue();
         return std::get<kValue>(std::move(m_storage));
     }
 
-    /// The `T`'s members. Requires `has_value()`.
     constexpr const T* operator->() const
     {
         return std::addressof(**this);
     }
 
-    /// The `T`'s members. Requires `has_value()`.
     constexpr T* operator->()
     {
         return std::addressof(**this);
     }
 
-    /// The error. Requires `!has_value()`.
     constexpr E error() const
     {
         requireError();

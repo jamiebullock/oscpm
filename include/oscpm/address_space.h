@@ -25,28 +25,37 @@
 namespace oscpm
 {
 
-/// The default `CacheBits` of an `AddressSpace`.
 constexpr unsigned kDefaultCacheBits = 6;
-
-/// The default `InlineResults` of an `AddressSpace`.
 constexpr std::size_t kDefaultInlineResults = 1024;
 
-/// Values of type `T` registered under well-formed addresses, which a pattern
-/// selects for `visit` and `dispatch`. When `T` is callable, each value is an
-/// OSC method and `dispatch` calls the methods a pattern matches. No
-/// member function allocates unless its documentation says so; copying the
-/// space allocates. Not safe for concurrent use, `const` calls included: a
-/// `const` `visit` or `dispatch` may write to the space.
-/// @tparam T a move-constructible object type; copying the space also needs
-/// it to be copyable. A `T` whose move construction or move assignment may
-/// throw, or that is not move-assignable, is stored in an allocation of its
-/// own, which `add` makes
-/// @tparam Memo whether the matches of a pattern are kept until the next `add`
-/// or `remove`
-/// @tparam CacheBits the memo has `1 << CacheBits` entries, each holding one
-/// pattern of up to `kMaxMemoPatternLength` bytes
-/// @tparam InlineResults the most matches a kept result lists; a pattern that
-/// matches more, or is too long, is delivered in full but not kept
+/// Maps OSC addresses to values, and finds the values whose addresses match
+/// an address pattern.
+///
+/// Register a value for each address with `add`. Then pass the address
+/// pattern of each incoming message to `visit`, which calls a function of
+/// yours for every match, or to `dispatch`, which calls the matching values
+/// themselves when `T` is callable.
+///
+/// An AddressSpace allocates only when it is constructed, copied or added
+/// to. With the default template arguments the constructor allocates about
+/// 280 kB for the memo on a 64-bit target.
+///
+/// An AddressSpace is not thread-safe, and that includes its const member
+/// functions: `visit` and `dispatch` update internal state even on a const
+/// space.
+///
+/// @tparam T              the type of value to store. It must be
+///                        move-constructible, and copyable if the space is
+///                        copied
+/// @tparam Memo           true to give the space a memo, which caches the
+///                        matches of each pattern until the next `add` or
+///                        `remove`
+/// @tparam CacheBits      the memo has room for `1 << CacheBits` patterns
+/// @tparam InlineResults  the largest number of matches the memo stores for
+///                        one pattern. A pattern with more matches is
+///                        matched again on every call
+///
+/// @see Address, Pattern, MatchResult
 template <typename T, bool Memo = true, unsigned CacheBits = kDefaultCacheBits, std::size_t InlineResults = kDefaultInlineResults>
 class AddressSpace
 {
@@ -54,18 +63,18 @@ class AddressSpace
     static_assert(CacheBits < std::numeric_limits<std::size_t>::digits, "AddressSpace needs a CacheBits smaller than the number of bits in std::size_t");
 
 public:
-    /// Constructs an empty space. With `Memo` true it allocates the memo,
-    /// about `(1 << CacheBits) * (kMaxMemoPatternLength + 4 * InlineResults +
-    /// 32)` bytes: 280,576 at the defaults on a 64-bit target.
+    /// Creates an empty space.
     AddressSpace() = default;
 
-    /// Registers `value` under `address`, and allocates. Returns false, and
-    /// registers nothing, when the address is already registered. If it
-    /// throws, the space is unchanged. A build without `NDEBUG` asserts when
-    /// the bytes the address views do not parse as an address. An `add` or
-    /// `remove` that changes the space takes time at least proportional to
-    /// the number of registered addresses. The first `add` to a moved-from
-    /// space allocates its memo again.
+    /// Adds a value at an address.
+    ///
+    /// If the address is already registered, the existing value is kept.
+    /// The space stores its own copy of the address text.
+    ///
+    /// If this throws, the space is unchanged.
+    ///
+    /// @returns true if it added the value, or false if the address was
+    ///          already registered
     bool add(const Address& address, T value)
     {
         assert(m_openVisits.none() && "a visitor must not add to or remove from the space that called it");
@@ -80,8 +89,10 @@ public:
         }
     }
 
-    /// Removes `address`. Returns false when the address is not registered,
-    /// and asserts as `add` does. It allocates only what moving a `T` does.
+    /// Removes the value at an address.
+    ///
+    /// @returns true if it removed a value, or false if the address was
+    ///          not registered
     bool remove(const Address& address) noexcept
     {
         assert(m_openVisits.none() && "a visitor must not add to or remove from the space that called it");
@@ -89,26 +100,35 @@ public:
         return m_table.erase(address.text());
     }
 
-    /// The value registered under `address`, or null when there is none. The
-    /// pointer is valid until the next `add` or `remove`.
+    /// Returns a pointer to the value at an address, or null if the address
+    /// is not registered.
+    ///
+    /// The pointer is valid until the next call to `add` or `remove`.
     [[nodiscard]] T* find(std::string_view address) noexcept
     {
         return unboxed(m_table.find(address));
     }
 
-    /// The `const` overload, which returns `const T*`.
     [[nodiscard]] const T* find(std::string_view address) const noexcept
     {
         return unboxed(m_table.find(address));
     }
 
-    /// Parses `pattern` and calls `visitor(std::string_view address, T& value)`
-    /// for every registered address it matches, in bytewise address order. A
-    /// malformed pattern visits nothing and is returned as the result's
-    /// `error`. The visitor may call `visit`, `dispatch` and `find` on this
-    /// space and copy it, but must not add to it, remove from it, move from it
-    /// or assign to it; a build without `NDEBUG` asserts when it adds or
-    /// removes.
+    /// Calls a function for each registered address that matches a pattern.
+    ///
+    /// The addresses are visited in bytewise order.
+    ///
+    /// The visitor may call `find`, `visit` and `dispatch` on this space,
+    /// and may copy it. It must not call `add` or `remove`, assign to the
+    /// space or move from it.
+    ///
+    /// @param pattern  the pattern text
+    /// @param visitor  a callable taking
+    ///                 `(std::string_view address, T& value)`
+    /// @returns the number of addresses visited. If `pattern` is malformed
+    ///          this is 0, the visitor isn't called and the result
+    ///          contains the error
+    /// @see dispatch
     template <typename Visitor>
     MatchResult visit(std::string_view pattern, Visitor&& visitor)
     {
@@ -118,7 +138,6 @@ public:
         return m_table.visit(pattern, tableVisitor);
     }
 
-    /// The `const` overload, whose visitor receives `const T&`.
     template <typename Visitor>
     MatchResult visit(std::string_view pattern, Visitor&& visitor) const
     {
@@ -128,9 +147,10 @@ public:
         return m_table.visit(pattern, tableVisitor);
     }
 
-    /// Calls `visitor(std::string_view address, T& value)` for every
-    /// registered address, in bytewise address order. The visitor is limited
-    /// as in the pattern overload.
+    /// Calls a function for every registered address, in bytewise order.
+    ///
+    /// The visitor takes the same arguments as in `visit(pattern, visitor)`
+    /// and the same restrictions apply to it.
     template <typename Visitor>
     void visit(Visitor&& visitor)
     {
@@ -140,7 +160,6 @@ public:
         m_table.visit(tableVisitor);
     }
 
-    /// The `const` overload, whose visitor receives `const T&`.
     template <typename Visitor>
     void visit(Visitor&& visitor) const
     {
@@ -150,13 +169,22 @@ public:
         m_table.visit(tableVisitor);
     }
 
-    /// Parses `pattern` and calls `std::invoke(value, args...)` on the value
-    /// of every registered address it matches, in bytewise address order. A
-    /// value it calls is limited as a visitor is in `visit`. A value that is
-    /// a pointer to a member takes its object as the first of `args`. A
-    /// malformed pattern calls nothing and is returned as the result's
-    /// `error`. Every call receives the same `args` objects; `dispatch`
-    /// itself does not move from them.
+    /// Calls every value whose address matches a pattern.
+    ///
+    /// Each value is called as `std::invoke(value, args...)`, in bytewise
+    /// address order. If `T` is a pointer to a member, pass the object to
+    /// use it on as the first argument.
+    ///
+    /// Every value receives the same argument objects, so `dispatch` never
+    /// moves from an argument.
+    ///
+    /// The restrictions on a visitor in `visit` apply to the values called.
+    ///
+    /// @param pattern  the pattern text
+    /// @param args     the arguments to call each value with
+    /// @returns the number of values called. If `pattern` is malformed this
+    ///          is 0 and the result contains the error
+    /// @see visit
     template <typename... Args>
     MatchResult dispatch(std::string_view pattern, Args&&... args)
     {
@@ -165,7 +193,6 @@ public:
             { static_cast<void>(std::invoke(value, args...)); });
     }
 
-    /// The `const` overload; calls `std::invoke(value, args...)` on a `const T`.
     template <typename... Args>
     MatchResult dispatch(std::string_view pattern, Args&&... args) const
     {
@@ -174,7 +201,7 @@ public:
             { static_cast<void>(std::invoke(value, args...)); });
     }
 
-    /// The number of registered addresses.
+    /// Returns the number of registered addresses.
     std::size_t size() const noexcept
     {
         return m_table.size();
