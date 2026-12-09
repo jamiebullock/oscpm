@@ -108,7 +108,9 @@ constexpr PatternScan scanPattern(std::string_view pattern) noexcept
             if (!hasPatternOpenerOrIllegalByte(word))
             {
                 const Word separators = bytesEqualTo(word, k::partSeparator);
-                const bool afterSeparator = pattern[i - 1] == k::partSeparator;
+                // i is never 0 here. Testing it keeps GCC 14 from reporting
+                // pattern[i - 1] out of bounds in an 8-byte pattern.
+                const bool afterSeparator = i != 0 && pattern[i - 1] == k::partSeparator;
                 isLiteral = isLiteral && !hasAdjacentPair(separators) && !(afterSeparator && hasFirstByte(separators));
                 i += k::wordSize;
                 byteRun = k::firstByteRun;
