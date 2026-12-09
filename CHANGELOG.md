@@ -6,6 +6,7 @@ _The first stable release. The README's Versioning section states what a release
 
 ### Changed
 
+- Accept an install of the same major version in `find_package` ([#159](https://github.com/jamiebullock/oscpm/pull/159))
 - Change the default of `OSCPM_CHECK_FORMAT` to `OFF` ([#149](https://github.com/jamiebullock/oscpm/pull/149))
 
 ### Fixed
