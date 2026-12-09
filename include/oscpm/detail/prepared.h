@@ -91,7 +91,7 @@ private:
 class StoredAddress
 {
 public:
-    /// Copies `address`, which must be well formed; allocates.
+    /// Copies `address`, which must be well formed, and allocates.
     explicit StoredAddress(std::string_view address)
         : m_bytes(new char[address.size() + numPartsOf(address) + 1])
         , m_addressLength(address.size())

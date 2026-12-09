@@ -66,40 +66,40 @@ public:
         return has_value();
     }
 
-    /// The `T`; requires `has_value()`.
+    /// The `T`. Requires `has_value()`.
     constexpr const T& operator*() const&
     {
         requireValue();
         return std::get<kValue>(m_storage);
     }
 
-    /// The `T`; requires `has_value()`.
+    /// The `T`. Requires `has_value()`.
     constexpr T& operator*() &
     {
         requireValue();
         return std::get<kValue>(m_storage);
     }
 
-    /// The `T`, to move from; requires `has_value()`.
+    /// The `T`, to move from. Requires `has_value()`.
     constexpr T&& operator*() &&
     {
         requireValue();
         return std::get<kValue>(std::move(m_storage));
     }
 
-    /// The `T`'s members; requires `has_value()`.
+    /// The `T`'s members. Requires `has_value()`.
     constexpr const T* operator->() const
     {
         return std::addressof(**this);
     }
 
-    /// The `T`'s members; requires `has_value()`.
+    /// The `T`'s members. Requires `has_value()`.
     constexpr T* operator->()
     {
         return std::addressof(**this);
     }
 
-    /// The error; requires `!has_value()`.
+    /// The error. Requires `!has_value()`.
     constexpr E error() const
     {
         requireError();

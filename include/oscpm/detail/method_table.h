@@ -52,7 +52,7 @@ public:
         m_index.reserveForInsert();
         m_memo.ensureBuckets();
         const auto offset = position - m_methods.begin();
-        // Nothing after this call can throw, and the call has no effects when it throws, so a failed insert leaves the table as it was.
+        // A failed insert leaves the table as it was: nothing after this call can throw, and the call has no effects when it throws.
         m_methods.insert(position, Method { StoredAddress(address), std::move(value) });
         m_memo.forget();
         m_index.insert(static_cast<std::size_t>(offset), hashOf(address));
@@ -197,7 +197,7 @@ private:
         const std::string_view text = pattern.text();
         if (pattern.isLiteral())
         {
-            // `dispatchKnown` found no address equal to the text, and a literal pattern matches no other.
+            // `dispatchKnown` did not find an address equal to the text, and a literal pattern matches only that address.
             if (self.m_memo.accepts(text))
             {
                 self.m_memo.rememberNoMatch(text, hashOf(text));
