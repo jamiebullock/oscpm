@@ -31,8 +31,8 @@ public:
     [[nodiscard]] static constexpr Expected<Pattern, PatternError> parse(std::string_view text OSCPM_LIFETIMEBOUND) noexcept;
 
     /// Parses `text`, calling `std::abort` on the first fault. In a constant
-    /// expression a fault is a compile error. For text the program controls,
-    /// and `parse` for text it does not.
+    /// expression a fault is a compile error. Use this constructor for text
+    /// the program controls, and `parse` for other text.
     constexpr explicit Pattern(std::string_view text OSCPM_LIFETIMEBOUND) noexcept
         : Pattern(text, detail::scanPattern(text))
     {

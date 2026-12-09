@@ -29,8 +29,8 @@ public:
     [[nodiscard]] static constexpr Expected<Address, AddressError> parse(std::string_view text OSCPM_LIFETIMEBOUND) noexcept;
 
     /// Parses `text`, calling `std::abort` on the first fault. In a constant
-    /// expression a fault is a compile error. For text the program controls,
-    /// and `parse` for text it does not.
+    /// expression a fault is a compile error. Use this constructor for text
+    /// the program controls, and `parse` for other text.
     constexpr explicit Address(std::string_view text OSCPM_LIFETIMEBOUND) noexcept
         : m_text(text)
     {
