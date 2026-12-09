@@ -68,7 +68,7 @@ constexpr Reach advanceByAlternatives(const Reach& reach, std::string_view part,
     while (moreAlternatives)
     {
         const std::size_t comma = remaining.find(k::listSeparator);
-        const std::string_view alternative = slice(remaining, 0, std::min(comma, remaining.size()));
+        const std::string_view alternative = slice(remaining, 0, (std::min)(comma, remaining.size()));
         for (std::size_t position = 0; position <= part.size(); ++position)
         {
             if (reach.test(position) && startsWith(sliceFrom(part, position), alternative))
@@ -226,7 +226,7 @@ constexpr bool matchPartDirect(std::string_view pattern, std::string_view part, 
     {
         return false;
     }
-    const std::string_view prefix = slice(pattern, 0, std::min(shape.star, pattern.size()));
+    const std::string_view prefix = slice(pattern, 0, (std::min)(shape.star, pattern.size()));
     const std::string_view suffix = shape.star == npos ? std::string_view() : sliceFrom(pattern, shape.star + 1);
     return matchTokens(prefix, slice(part, 0, shape.numTokensBeforeStar))
         && matchTokens(suffix, sliceFrom(part, part.size() - shape.numTokensAfterStar));

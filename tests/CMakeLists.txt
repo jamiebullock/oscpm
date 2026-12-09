@@ -39,6 +39,7 @@ oscpm_add_test_executable(oscpm_tests
     error_tests.cpp
     expected_tests.cpp
     match_tests.cpp
+    min_max_macro_tests.cpp
     pattern_tests.cpp
     word_tests.cpp
 )

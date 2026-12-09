@@ -131,7 +131,7 @@ private:
         return static_cast<std::size_t>(std::count(address.begin() + 1, address.end(), k::partSeparator)) + 1;
     }
 
-    static_assert(kMaxAddressPartLength <= std::numeric_limits<unsigned char>::max(), "StoredAddress keeps the length of a part in one byte");
+    static_assert(kMaxAddressPartLength <= (std::numeric_limits<unsigned char>::max)(), "StoredAddress keeps the length of a part in one byte");
 
     // The address, then the length of each part in one byte, then `k::noFurtherPart`. No part is empty, so no length equals it.
     std::unique_ptr<char[]> m_bytes;
