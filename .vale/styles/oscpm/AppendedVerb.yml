@@ -4,4 +4,4 @@ level: error
 ignorecase: true
 nonword: true
 tokens:
-  - '(?<!,[ \t]+[\w`-]+),(?:[ \t]+|[ \t]*\r?\n[ \t/*]*)and(?:[ \t]+|[ \t]*\r?\n[ \t/*]*)(?:allocates|asserts|aborts|throws|blocks|locks|logs|copies|waits|yields|terminates|exits)\b(?=\s*[.,;:])'
+  - '(?<!,[ \t]+(?!(?:which|who|whose|if|when|where|while|as|unless|once|after|before|though|although)\b)(?:[\w`''-]+[ \t]+){0,3}[\w`''-]+),(?:[ \t]+|[ \t]*\r?\n[ \t/*]*)and(?:[ \t]+|[ \t]*\r?\n[ \t/*]*)(?:allocates|asserts|aborts|throws|blocks|locks|logs|copies|waits|yields|terminates|exits)\b(?=\s*[.,;:])'
