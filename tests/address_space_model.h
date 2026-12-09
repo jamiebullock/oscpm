@@ -483,7 +483,7 @@ private:
     Model m_model;
     Spaces m_spaces;
     std::size_t m_numOperations = 0;
-    // No two values share a number, so the numbers a dispatch collects identify the handlers it called.
+    // No two values share a number. The numbers a dispatch collects therefore identify the handlers it called.
     int m_nextNumber = 0;
     std::string m_recentPattern = "//";
     std::string m_difference;

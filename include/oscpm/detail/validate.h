@@ -172,7 +172,7 @@ constexpr PatternScan scanPattern(std::string_view pattern) noexcept
 }
 
 /// Validates `address` from byte `from`, where the current part starts at
-/// `partStart`; the bytes before `from` must already have passed.
+/// `partStart`. The bytes before `from` must already have passed.
 constexpr std::optional<AddressError> validateAddressBytes(std::string_view address, std::size_t from, std::size_t partStart) noexcept
 {
     for (std::size_t i = from; i < address.size(); ++i)

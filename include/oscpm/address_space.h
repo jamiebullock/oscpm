@@ -59,7 +59,7 @@ public:
     /// 32)` bytes: 280,576 at the defaults on a 64-bit target.
     AddressSpace() = default;
 
-    /// Registers `value` under `address`; allocates. Returns false, and
+    /// Registers `value` under `address`, and allocates. Returns false, and
     /// registers nothing, when the address is already registered. If it
     /// throws, the space is unchanged. A build without `NDEBUG` asserts when
     /// the bytes the address views do not parse as an address. An `add` or
@@ -96,7 +96,7 @@ public:
         return unboxed(m_table.find(address));
     }
 
-    /// The `const` overload; returns `const T*`.
+    /// The `const` overload, which returns `const T*`.
     [[nodiscard]] const T* find(std::string_view address) const noexcept
     {
         return unboxed(m_table.find(address));
@@ -118,7 +118,7 @@ public:
         return m_table.visit(pattern, tableVisitor);
     }
 
-    /// The `const` overload; the visitor receives `const T&`.
+    /// The `const` overload, whose visitor receives `const T&`.
     template <typename Visitor>
     MatchResult visit(std::string_view pattern, Visitor&& visitor) const
     {
@@ -140,7 +140,7 @@ public:
         m_table.visit(tableVisitor);
     }
 
-    /// The `const` overload; the visitor receives `const T&`.
+    /// The `const` overload, whose visitor receives `const T&`.
     template <typename Visitor>
     void visit(Visitor&& visitor) const
     {

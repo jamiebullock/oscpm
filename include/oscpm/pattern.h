@@ -30,9 +30,9 @@ public:
     /// Parses `text`, yielding the pattern or the first fault.
     [[nodiscard]] static constexpr Expected<Pattern, PatternError> parse(std::string_view text OSCPM_LIFETIMEBOUND) noexcept;
 
-    /// Parses `text`, calling `std::abort` on the first fault; in a constant
-    /// expression a fault is a compile error. For text the program controls;
-    /// `parse` is for text it does not.
+    /// Parses `text`, calling `std::abort` on the first fault. In a constant
+    /// expression a fault is a compile error. For text the program controls,
+    /// and `parse` for text it does not.
     constexpr explicit Pattern(std::string_view text OSCPM_LIFETIMEBOUND) noexcept
         : Pattern(text, detail::scanPattern(text))
     {
@@ -50,8 +50,8 @@ public:
         return m_text;
     }
 
-    /// Whether the pattern holds no wildcard, class, brace list or "//", so
-    /// that it matches only the address equal to its text.
+    /// Whether the pattern is free of wildcards, classes, brace lists and "//",
+    /// so that it matches only the address equal to its text.
     constexpr bool isLiteral() const noexcept
     {
         return m_isLiteral;
@@ -92,7 +92,7 @@ constexpr Expected<Pattern, PatternError> Pattern::parse(std::string_view text) 
     return Pattern(Validated { }, text, scan.isLiteral);
 }
 
-/// Whether `pattern` matches `address`; false when either is malformed.
+/// Whether `pattern` matches `address`, and false when either is malformed.
 [[nodiscard]] constexpr bool match(std::string_view pattern, std::string_view address) noexcept
 {
     const Expected<Pattern, PatternError> parsedPattern = Pattern::parse(pattern);
