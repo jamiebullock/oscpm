@@ -1,7 +1,7 @@
 extends: existence
 message: "A doc comment paragraph of six or more lines. Put the summary on its own line and break the rest into short paragraphs."
 level: error
-scope: raw
+scope: linecomment
 nonword: true
-raw:
-  - '(?m)(?:^[ \t]*///[ \t]+[^@\s][^\n]*\n){6,}'
+tokens:
+  - '(?:(?:^|\n)/[ \t]+[^@\s][^\n]*){6,}'

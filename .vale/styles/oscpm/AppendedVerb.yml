@@ -4,4 +4,4 @@ level: error
 ignorecase: true
 nonword: true
 tokens:
-  - ', and (?:allocates|asserts|aborts|throws|blocks|locks)\b(?=\s*[.,;:])'
+  - ',[\s/*]+and[\s/*]+(?:allocates|asserts|aborts|throws|blocks|locks|logs|copies|waits|yields|terminates|exits)\b(?=\s*[.,;:])'
