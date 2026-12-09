@@ -521,15 +521,15 @@ Without CMake, put `include/` on the include path. `oscpm/oscpm.h` includes ever
 | Linux | GCC, Clang | built and tested in CI |
 | macOS | AppleClang | built and tested in CI |
 | Windows | MSVC | built and tested in CI |
-| Linux on 32-bit ARM, and on big-endian s390x | GCC 13 cross compilers | tested under `qemu-user` at v0.12.0, 2026-12-08 |
+| Linux on 32-bit ARM, and on big-endian s390x | GCC 13 cross compilers | tested under `qemu-user` at v1.0.0, 2026-12-09 |
 | ESP32 | `esp32:esp32` core | compiled in CI, and the conformance corpus run on a board in CI |
 | ESP8266 | `esp8266:esp8266` core | compiled in CI |
 | Raspberry Pi Pico | `rp2040:rp2040` core | compiled in CI |
-| Raspberry Pi Pico 2 | `rp2040:rp2040` core | compiled by hand at v0.12.0, 2026-12-08 |
-| STM32 Nucleo F401RE | `STMicroelectronics:stm32` core | compiled by hand at v0.12.0, 2026-12-08 |
-| Teensy LC, Teensy 4.1 | `teensy:avr` core | compiled by hand at v0.12.0, 2026-12-08 |
-| Arduino Giga R1, Arduino UNO Q | `arduino:zephyr_main` and `arduino:zephyr` cores | compiled by hand at v0.12.0, 2026-12-08 |
-| Adafruit Feather nRF52840 | `adafruit:nrf52` core, with `-std=gnu++17` and `-lstdc++` | compiled by hand at v0.12.0, 2026-12-08 |
+| Raspberry Pi Pico 2 | `rp2040:rp2040` core | compiled by hand at v1.0.0, 2026-12-09 |
+| STM32 Nucleo F401RE | `STMicroelectronics:stm32` core | compiled by hand at v1.0.0, 2026-12-09 |
+| Teensy LC, Teensy 4.1 | `teensy:avr` core | compiled by hand at v1.0.0, 2026-12-09 |
+| Arduino Giga R1, Arduino UNO Q | `arduino:zephyr_main` and `arduino:zephyr` cores | compiled by hand at v1.0.0, 2026-12-09 |
+| Adafruit Feather nRF52840 | `adafruit:nrf52` core, with `-std=gnu++17` and `-lstdc++` | compiled by hand at v1.0.0, 2026-12-09 |
 
 CI builds on every pull request to `develop` and every push to it. A push to `develop` runs the corpus on the ESP32. One run goes at a time, and a newer push replaces a run still waiting.
 
@@ -563,7 +563,7 @@ void onMessage(MicroOscMessage& message)
 
 ## Performance
 
-On an Apple M4, `match` takes 15 to 95 ns for a pattern and an address. liblo and oscpkt are about twice as fast on simple patterns but backtrack: on the backtracking case liblo, libo, CNMAT OSC and oscpkt take 0.2 to 0.6 ms, where oscpm takes 143 ns. A dispatch into 1,856 registered addresses takes 4 ns for a literal address, and 50 microseconds for a wildcard pattern the first time and 52 ns from the memo after. On an ESP32 at 240 MHz, a dispatch into 32 addresses takes about 6 microseconds for a literal address and 75 microseconds for a wildcard pattern.
+On an Apple M4, `match` takes 14 to 93 ns for a pattern and an address. liblo and oscpkt are about twice as fast on simple patterns but backtrack: on the backtracking case liblo, libo, CNMAT OSC and oscpkt take 0.2 to 0.6 ms, where oscpm takes 141 ns. A dispatch into 1,856 registered addresses takes 5 ns for a literal address, and 50 microseconds for a wildcard pattern the first time and 51 ns from the memo after. On an ESP32 at 240 MHz, a dispatch into 32 addresses takes about 6 microseconds for a literal address and 75 microseconds for a wildcard pattern.
 
 [PERFORMANCE.md](PERFORMANCE.md) gives the tables, the slowest pattern found and how each figure was measured.
 
