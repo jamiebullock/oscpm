@@ -486,12 +486,6 @@ An `AddressSpace` is not safe for concurrent use. Calls on one space from more t
 - have stack size fixed at compile time
 - look up a literal or memoised pattern without matching it against the registered addresses
 
-The slowest pattern found for its length is `//*{`, then empty members up to a final `}`, such as `//*{,,,}`. It matches every registered address, so a space with more addresses than its `InlineResults` does not keep its matches and takes this time on every `visit`. oscpm-bench builds it in `longestDispatchPattern` in `src/space.cpp`. One `visit` of it into the 1,856 addresses of the [Performance](#performance) space takes, on an Apple M4:
-- 33 ms at 256 bytes, `kMaxPatternLength`
-- 8.2 ms at 64 bytes
-
-The time grows about in proportion to the length of the pattern. A receiver with a shorter deadline can refuse a pattern longer than its addresses need before it calls `visit` or `dispatch`. [Embedded Use](#embedded-use) gives the times on a microcontroller.
-
 CI runs the test suite and [conformance corpus](#conformance-corpus) under `AddressSanitizer` and `UndefinedBehaviorSanitizer` on every pull request to `develop` and every push to it. A passing run means the sanitizers reported none of the following on the tested code paths:
 - an out-of-bounds or use-after-free memory access
 - undefined behaviour of a kind `UndefinedBehaviorSanitizer` checks
@@ -541,12 +535,14 @@ Each Arduino row compiles the sketch in `tests/arduino` at the core's default fl
 
 With GCC's standard library, oscpm needs libstdc++ 8 or later. The Arduino cores built on GCC 7 (`arduino:renesas_uno` and `arduino:samd`) do not compile it.
 
+The headers compile without warnings at `-Wall -Wextra -Wpedantic -Wshadow -Wconversion -Werror` (GCC, Clang) and `/W4 /WX /permissive-` (MSVC) on the compilers CI builds with.
+
 ## Embedded Use
 
 On a microcontroller:
 - use `AddressSpace<T, false>`, which has no memo ([Choosing a Call](#choosing-a-call))
 - register only the addresses the device handles
-- refuse a pattern longer than the device's senders need before calling `dispatch`. The cap admits the longest registered address and the longest pattern a sender uses, brace lists included. The 32 bytes below suit the space measured here, whose longest address is 15 bytes
+- refuse a pattern longer than the device's senders need before calling `dispatch`. The cap admits the longest registered address and the longest pattern a sender uses, brace lists included. The 32 bytes below suit a space whose longest address is 15 bytes
 
 ```cpp
 constexpr std::size_t maxPatternLength = 32;
@@ -561,89 +557,13 @@ void onMessage(MicroOscMessage& message)
 }
 ```
 
-These figures were measured with those settings on an ESP32-DevKitC at 240 MHz, with oscpm v0.12.0 and the `esp32:esp32` core 3.3.12, receiving through MicroOsc over Wi-Fi UDP. The space held synth and mixer addresses such as `/synth/1/cutoff` and `/mixer/8/level`, 32 in all, and in a second run also `/fx/1/param1` to `/fx/8/param12`, 128 in all. A sender sent 200 messages a second for 60 seconds:
-- 94% to registered literal addresses
-- 5% wildcard patterns such as `/mixer/*/mute` and `/synth/[1-4]/gate`
-- 1% to addresses not registered
-
-Each `dispatch` was timed in CPU cycles:
-
-| | 32 addresses | 128 addresses |
-| --- | ---: | ---: |
-| Heap used by the space | 2,164 bytes | 8,316 bytes |
-| Literal address: median, 99th percentile, maximum (microseconds) | 5.6, 7.8, 38 | 3.2, 4.8, 30 |
-| Wildcard pattern: median, 99th percentile, maximum (microseconds) | 75, 122, 153 | 125, 173, 193 |
-
-The [slowest pattern found](#guarantees), sent once a second in the same traffic at the cap's length, took:
-- 7.7 ms at 32 bytes into 32 addresses
-- 16 ms at 64 bytes into 32 addresses
-- 61 ms at 64 bytes into 128 addresses
-
-On this board the slowest `dispatch` takes about 8 microseconds for each byte of the pattern and each registered address of three parts, and longer for addresses of more parts. While a `dispatch` runs, the receiver does not read its socket, and a datagram that arrives when the socket's buffer is full is dropped.
+[PERFORMANCE.md](PERFORMANCE.md#microcontroller) gives the times on an ESP32 with these settings.
 
 ## Performance
 
-[oscpm-bench](https://github.com/jamiebullock/oscpm-bench) times oscpm against other OSC pattern matchers on the cases its README defines:
+On an Apple M4, `match` takes 15 to 95 ns for a pattern and an address. liblo and oscpkt are about twice as fast on simple patterns but backtrack: on the backtracking case liblo, libo, CNMAT OSC and oscpkt take 0.2 to 0.6 ms, where oscpm takes 143 ns. A dispatch into 1,856 registered addresses takes 4 ns for a literal address, and 50 microseconds for a wildcard pattern the first time and 52 ns from the memo after. On an ESP32 at 240 MHz, a dispatch into 32 addresses takes about 6 microseconds for a literal address and 75 microseconds for a wildcard pattern.
 
-- Processor: Apple M4
-- Operating system: macOS 27.2.1
-- Compiler: AppleClang 21.0.0.21000401, `-O3 -DNDEBUG`
-- oscpm: v0.12.0, measured 2026-12-08
-- oscpm-bench: 79be179, and 992787a for the two longest rows, measured 2026-12-09
-- Comparators: liblo 0.36 (025f277), libo master, 2023-07-16 (874edd2), CNMAT OSC 4.0.0 (d0a965d), rtosc v0.3.1 (f3882fe), oscpkt 1.2, JUCE 9.0.4 (3fb5cbc)
-- Method: median wall-clock time in nanoseconds of 10 repetitions; a ratio is the comparator's time over oscpm's, and the geometric mean is over the cases both took, leaving out the backtracking case
-- Precision: a time can differ by about 20% between two builds of the same source, depending on where the linker places the code
-- Blanks: cases the comparator does not take, listed in oscpm-bench's README
-
-**Two strings in, one bool out**
-
-| Case | oscpm::match | liblo | libo | CNMAT OSC | rtosc | oscpkt |
-|---|---:|---:|---:|---:|---:|---:|
-| literal | 14.6 | 24.9 (1.7x) | 50.0 (3.4x) | 5.99 (0.4x) | 40.1 (2.8x) | 17.8 (1.2x) |
-| question | 30.7 | 13.4 (0.4x) | 25.1 (0.8x) | 31.9 (1.0x) | - | 9.82 (0.3x) |
-| star | 52.8 | 26.9 (0.5x) | 52.0 (1.0x) | 59.3 (1.1x) | 40.6 (0.8x) | 21.2 (0.4x) |
-| class | 63.3 | 26.5 (0.4x) | 49.5 (0.8x) | 57.6 (0.9x) | - | 19.8 (0.3x) |
-| list | 66.1 | 32.0 (0.5x) | 60.3 (0.9x) | 62.7 (0.9x) | 39.0 (0.6x) | 25.9 (0.4x) |
-| descendant | 38.7 | 27.1 (0.7x) | - | - | - | 29.2 (0.8x) |
-| combined | 94.6 | 34.6 (0.4x) | 57.8 (0.6x) | 65.5 (0.7x) | - | 30.1 (0.3x) |
-| combined-miss | 91.6 | 57.6 (0.6x) | 52.8 (0.6x) | 60.2 (0.7x) | - | 27.8 (0.3x) |
-| backtracking | 143 | 235,055 (1645.8x) | 458,959 (3213.6x) | 558,454 (3910.2x) | - | 466,095 (3263.5x) |
-| geometric mean | 1.00x | 0.58x over 8 | 0.95x over 7 | 0.79x over 7 | 1.08x over 3 | 0.44x over 8 |
-
-**Parsed before the timed loop**
-
-| Case | Pattern::matches | JUCE |
-|---|---:|---:|
-| literal | 1.50 | 3.30 (2.2x) |
-| question | 19.3 | 26.3 (1.4x) |
-| star | 29.8 | 47.6 (1.6x) |
-| class | 35.7 | 65.7 (1.8x) |
-| list | 43.7 | 170 (3.9x) |
-| descendant | 25.0 | - |
-| combined | 60.7 | 189 (3.1x) |
-| combined-miss | 58.9 | 186 (3.1x) |
-| backtracking | 128 | 599,400 (4672.4x) |
-| geometric mean | 1.00x | 2.30x over 7 |
-
-**Dispatch into a space of 1,856 addresses**
-
-| Case | AddressSpace | liblo | rtosc |
-|---|---:|---:|---:|
-| literal | 4.34 | 1,305 (300.4x) | 99.2 (22.8x) |
-| pattern | 49,754 | 61,370 (1.2x) | - |
-| pattern-repeated | 51.6 | - | - |
-| longest-256 | 33,200,443 | - | - |
-| longest-64 | 8,132,264 | - | - |
-
-### Running the Benchmarks
-
-```
-cmake --preset bench
-cmake --build --preset bench
-build/bench/bench/oscpm_bench
-```
-
-The tables above are produced by `report.py` in [oscpm-bench](https://github.com/jamiebullock/oscpm-bench).
+[PERFORMANCE.md](PERFORMANCE.md) gives the tables, the slowest pattern found and how each figure was measured.
 
 ## Building
 
@@ -655,45 +575,18 @@ cmake --build --preset release
 ctest --preset release
 ```
 
-The presets are:
-- `debug` and `release`, which use Ninja
-- `windows`, which uses Visual Studio 2022
-- `bench`, which is `release` with the benchmarks
-- `mutation`, which is `release` with the tests compiled under clang-18 with the [Mull](https://github.com/mull-project/mull) plugin. Its build runs them once per mutant, and it needs Mull for LLVM 18 on Linux
-
-`DEPENDENCIES.md` lists what is fetched at configure time and why.
-
-The version is read from the `VERSION` file at the root of the source:
-- on `main` and in the source of a release, it is that release
-- on `develop`, it is the release in development
-
-| Option | Default | Effect |
-| --- | --- | --- |
-| `BUILD_TESTING` | `ON` | builds the tests and fetches doctest. `OFF` registers nothing with CTest. Ignored when oscpm is a subproject, which never builds the tests |
-| `OSCPM_BUILD_EXAMPLES` | `ON` at the top level, `OFF` as a subproject | builds the example and fetches oscpp |
-| `OSCPM_CHECK_FORMAT` | `OFF` | fails the build on a clang-format violation, and adds the `format` target that rewrites the sources. The `debug`, `release` and `bench` presets set it. Needs clang-format 22.1.0, which `pip install clang-format==22.1.0` installs |
-| `OSCPM_BUILD_BENCHMARKS` | `OFF` | builds the benchmarks and fetches Google Benchmark; the `bench` preset sets it |
-| `OSCPM_BUILD_FUZZERS` | `OFF` | builds two libFuzzer targets under AddressSanitizer and UndefinedBehaviorSanitizer: one for the matcher, seeded from the corpus, and one that compares address spaces with a `std::map`. Needs an LLVM clang |
-| `OSCPM_SANITIZE` | `OFF` | builds the tests under the same sanitizers |
-| `OSCPM_MULL_PLUGIN` | empty | the Mull IR plugin to compile the tests with; adds the `mutation` target, which fails when the mutation score is below `OSCPM_MUTATION_THRESHOLD`. The `mutation` preset sets it |
+`debug` and `release` use Ninja, `windows` uses Visual Studio 2022, and `bench` is `release` with the benchmarks. [CONTRIBUTING.md](CONTRIBUTING.md#building) lists the other presets and the build options, and `DEPENDENCIES.md` lists what is fetched at configure time.
 
 ## Versioning
 
-oscpm follows [Semantic Versioning](https://semver.org/). Each release is a `vX.Y.Z` [tag](https://github.com/jamiebullock/oscpm/tags) on `main`, and from 0.11.3 each is also a [GitHub Release](https://github.com/jamiebullock/oscpm/releases) carrying its section of `CHANGELOG.md`. `develop` receives changes between releases. `CHANGELOG.md` lists what each release changed, and [CONTRIBUTING.md](CONTRIBUTING.md) describes how one is made.
+oscpm follows [Semantic Versioning](https://semver.org/). Each release is a `vX.Y.Z` tag on `main` and a [GitHub Release](https://github.com/jamiebullock/oscpm/releases), and `CHANGELOG.md` lists what changed.
 
-From 1.0.0, a minor release adds to the API and a patch release fixes it. A change that can stop a caller's code compiling, or change an answer the [conformance corpus](#conformance-corpus) records, comes only in a major release:
-- **Errors:** a new enumerator in `PatternError` or `AddressError` can come in a minor release. A `switch` on either enum needs a `default` label
-- **Limits:** `kMaxAddressPartLength`, `kMaxPatternLength` and `kMaxMemoPatternLength` change only in a major release
-- **Matching:** a changed answer to a corpus case is a major change. A new case is not
-- **Toolchains and platforms:** the minimums of C++17, CMake 3.26 and libstdc++ 8 rise only in a major release, and a platform leaves [Supported Platforms](#supported-platforms) only in a major release
-- **Behaviour:** what the header comments and [Guarantees](#guarantees) state holds in every 1.x release. A minor release can add to it, and adds `[[nodiscard]]` to a function only in a major release
-- **Warnings:** the headers compile without warnings at `-Wall -Wextra -Wpedantic -Wshadow -Wconversion -Werror` (GCC, Clang) and `/W4 /WX /permissive-` (MSVC), on the Linux, macOS and Windows compilers CI builds with. A new warning there is a bug and is fixed in a patch release
+From 1.0.0 these change only in a major release:
+- an answer the [conformance corpus](#conformance-corpus) records
+- the length limits `kMaxAddressPartLength`, `kMaxPatternLength` and `kMaxMemoPatternLength`
+- a rise in the minimum C++ standard, CMake or libstdc++ version, and the removal of a platform from [Supported Platforms](#supported-platforms)
 
-A minor release can break code that does any of the following:
-- uses anything in namespace `oscpm::detail`
-- takes the address of an oscpm function, or names a function's template arguments
-- forward-declares an oscpm type, or adds declarations to namespace `oscpm`
-- unpacks an oscpm struct with a structured binding, or initialises one as an aggregate
+Not covered: anything in `oscpm::detail`, and new enumerators in `PatternError` and `AddressError`, so a `switch` on either needs a `default`.
 
 ## Licence
 

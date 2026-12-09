@@ -17,6 +17,24 @@
   cmake --preset release && cmake --build --preset release && ctest --preset release
   ```
 
+## Building
+
+The presets are:
+- `debug` and `release`, which use Ninja
+- `windows`, which uses Visual Studio 2022
+- `bench`, which is `release` with the benchmarks
+- `mutation`, which is `release` with the tests compiled under clang-18 with the [Mull](https://github.com/mull-project/mull) plugin. Its build runs them once per mutant, and it needs Mull for LLVM 18 on Linux
+
+| Option | Default | Effect |
+| --- | --- | --- |
+| `BUILD_TESTING` | `ON` | builds the tests and fetches doctest. `OFF` registers nothing with CTest. Ignored when oscpm is a subproject, which never builds the tests |
+| `OSCPM_BUILD_EXAMPLES` | `ON` at the top level, `OFF` as a subproject | builds the example and fetches oscpp |
+| `OSCPM_CHECK_FORMAT` | `OFF` | fails the build on a clang-format violation, and adds the `format` target that rewrites the sources. The `debug`, `release` and `bench` presets set it. Needs clang-format 22.1.0, which `pip install clang-format==22.1.0` installs |
+| `OSCPM_BUILD_BENCHMARKS` | `OFF` | builds the benchmarks and fetches Google Benchmark; the `bench` preset sets it |
+| `OSCPM_BUILD_FUZZERS` | `OFF` | builds two libFuzzer targets under AddressSanitizer and UndefinedBehaviorSanitizer: one for the matcher, seeded from the corpus, and one that compares address spaces with a `std::map`. Needs an LLVM clang |
+| `OSCPM_SANITIZE` | `OFF` | builds the tests under the same sanitizers |
+| `OSCPM_MULL_PLUGIN` | empty | the Mull IR plugin to compile the tests with; adds the `mutation` target, which fails when the mutation score is below `OSCPM_MUTATION_THRESHOLD`. The `mutation` preset sets it |
+
 ## Benchmark gate
 
 On a pull request, CI counts the instructions per iteration of every benchmark under Cachegrind for the change and for `develop`, and fails when a benchmark rises by more than 2% and 4 instructions. A change that accepts such a rise names the benchmark and its new ceiling, in instructions per iteration as the job's summary reports them, in `bench/accepted.json`. For a benchmark with an entry, the check:
@@ -100,4 +118,4 @@ To make a release:
 
    A pull request from `develop` to `main` is not a substitute: the repository squash-merges pull requests, and a squash would put a commit on `main` that `develop` does not have.
 3. `.github/workflows/tag-on-main.yml` runs the same check, tags the new tip of `main` `vX.Y.Z` and publishes the release's section of the changelog as a GitHub Release. It fails when `VERSION` differs from the newest release in the changelog, or when the tag already exists on another commit, which means `VERSION` was not raised. Every push to `main` is a release.
-4. Pin [oscpm-bench](https://github.com/jamiebullock/oscpm-bench) to the new tag, run its `report.py`, and replace the comparison in the README's Performance section with its output by a pull request on `develop`.
+4. Pin [oscpm-bench](https://github.com/jamiebullock/oscpm-bench) to the new tag, run its `report.py`, and replace the desktop comparison in `PERFORMANCE.md` with its output by a pull request on `develop`. The same pull request updates the figures in the README's Performance summary that the new tables change.
