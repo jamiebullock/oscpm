@@ -26,6 +26,7 @@ function(oscpm_add_test_executable target)
     target_compile_options(${target} PRIVATE
         $<$<CXX_COMPILER_ID:MSVC>:/W4 /WX /permissive- /Zc:__cplusplus>
         $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-Wall -Wextra -Wpedantic -Wshadow -Wconversion -Werror>
+        $<$<CXX_COMPILER_ID:Clang,AppleClang>:-Wdocumentation -Wdocumentation-unknown-command>
     )
 endfunction()
 
