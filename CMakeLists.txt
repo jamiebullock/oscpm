@@ -45,6 +45,7 @@ write_basic_package_version_file(
     oscpmConfigVersion.cmake
     VERSION ${PROJECT_VERSION}
     COMPATIBILITY ${OSCPM_VERSION_COMPATIBILITY}
+    ARCH_INDEPENDENT
 )
 install(
     FILES ${CMAKE_CURRENT_BINARY_DIR}/oscpmConfigVersion.cmake
