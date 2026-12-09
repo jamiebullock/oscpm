@@ -45,6 +45,7 @@ write_basic_package_version_file(
     oscpmConfigVersion.cmake
     VERSION ${PROJECT_VERSION}
     COMPATIBILITY ${OSCPM_VERSION_COMPATIBILITY}
+    ARCH_INDEPENDENT
 )
 install(
     FILES ${CMAKE_CURRENT_BINARY_DIR}/oscpmConfigVersion.cmake
@@ -55,7 +56,7 @@ if(PROJECT_IS_TOP_LEVEL)
     option(BUILD_TESTING "Build and register the tests" ON)
 endif()
 option(OSCPM_BUILD_EXAMPLES "Build the example, which fetches oscpp" ${PROJECT_IS_TOP_LEVEL})
-option(OSCPM_CHECK_FORMAT "Fail the build on clang-format violations" ${PROJECT_IS_TOP_LEVEL})
+option(OSCPM_CHECK_FORMAT "Fail the build on clang-format violations" OFF)
 option(OSCPM_BUILD_BENCHMARKS "Build the benchmarks, which fetch Google Benchmark" OFF)
 option(OSCPM_BUILD_FUZZERS "Build the libFuzzer targets under sanitizers; needs a compiler that provides libFuzzer" OFF)
 option(OSCPM_SANITIZE "Build the tests under AddressSanitizer and UndefinedBehaviorSanitizer" OFF)

@@ -40,9 +40,14 @@ oscpm_add_test_executable(oscpm_tests
     expected_tests.cpp
     match_tests.cpp
     min_max_macro_tests.cpp
+    mixed_ndebug_tests.cpp
     pattern_tests.cpp
     word_tests.cpp
+    mixed_ndebug_visit.cpp
 )
+
+# In a Debug build this file alone has NDEBUG, so the tests link object files from two configurations into one program.
+set_source_files_properties(mixed_ndebug_visit.cpp PROPERTIES COMPILE_DEFINITIONS NDEBUG)
 
 target_compile_definitions(oscpm_tests PRIVATE
     OSCPM_CORPUS_PATH="${PROJECT_SOURCE_DIR}/corpus/matching.txt"
@@ -94,6 +99,12 @@ add_test(NAME "the version check holds a release to its section in the changelog
         -DSCRIPT=${PROJECT_SOURCE_DIR}/cmake/CheckVersion.cmake
         -DWORK_DIR=${CMAKE_CURRENT_BINARY_DIR}/check_version
         -P ${CMAKE_CURRENT_SOURCE_DIR}/check_version.cmake)
+
+add_test(NAME "the package version file accepts a project of either pointer size"
+    COMMAND ${CMAKE_COMMAND}
+        -DVERSION_FILE=${PROJECT_BINARY_DIR}/oscpmConfigVersion.cmake
+        -DVERSION=${PROJECT_VERSION}
+        -P ${CMAKE_CURRENT_SOURCE_DIR}/version_file_pointer_size.cmake)
 
 # An absolute install directory is used as it stands, whatever the prefix, so
 # an install to one would write outside the build tree.

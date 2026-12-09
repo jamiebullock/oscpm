@@ -465,7 +465,7 @@ Nothing in the library calls `std::abort` except:
 
 An `AddressSpace` is not safe for concurrent use. Calls on one space from more than one thread need synchronisation by the caller, `const` calls included:
 - in a space with a memo, a `const` `visit` or `dispatch` writes its result to the memo
-- in a build without `NDEBUG`, every `visit` and `dispatch` counts the visits in progress
+- every `visit` and `dispatch` counts the visits in progress
 
 `AddressSpace::add`:
 - leaves the space unchanged when it throws
@@ -671,7 +671,7 @@ The version is read from the `VERSION` file at the root of the source:
 | --- | --- | --- |
 | `BUILD_TESTING` | `ON` | builds the tests and fetches doctest. `OFF` registers nothing with CTest. Ignored when oscpm is a subproject, which never builds the tests |
 | `OSCPM_BUILD_EXAMPLES` | `ON` at the top level, `OFF` as a subproject | builds the example and fetches oscpp |
-| `OSCPM_CHECK_FORMAT` | `ON` at the top level, `OFF` as a subproject | fails the build on a clang-format violation; needs clang-format |
+| `OSCPM_CHECK_FORMAT` | `OFF` | fails the build on a clang-format violation, and adds the `format` target that rewrites the sources. The `debug`, `release` and `bench` presets set it. Needs clang-format 22.1.0, which `pip install clang-format==22.1.0` installs |
 | `OSCPM_BUILD_BENCHMARKS` | `OFF` | builds the benchmarks and fetches Google Benchmark; the `bench` preset sets it |
 | `OSCPM_BUILD_FUZZERS` | `OFF` | builds two libFuzzer targets under AddressSanitizer and UndefinedBehaviorSanitizer: one for the matcher, seeded from the corpus, and one that compares address spaces with a `std::map`. Needs an LLVM clang |
 | `OSCPM_SANITIZE` | `OFF` | builds the tests under the same sanitizers |
