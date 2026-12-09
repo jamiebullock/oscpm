@@ -242,3 +242,9 @@ TEST_CASE("a pattern with many ways to match a prefix parses and fails to match 
         CHECK(seconds < kGenerousSeconds);
     }
 }
+
+TEST_CASE("a wildcard pattern of one word's length matches at run time")
+{
+    CHECK(match("/{ab,c}*", "/abc"));
+    CHECK_FALSE(match("/{ab,c}*", "/b"));
+}

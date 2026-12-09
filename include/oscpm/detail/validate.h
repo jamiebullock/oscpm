@@ -100,9 +100,12 @@ constexpr PatternScan scanPattern(std::string_view pattern) noexcept
     bool isLiteral = true;
     std::size_t i = 1;
     std::size_t byteRun = k::firstByteRun;
+    // Testing the length as well keeps GCC 14 from reporting pattern[i - 1]
+    // out of bounds in an 8-byte pattern, whose only word would start at 0.
+    const bool wordsFit = checked > k::wordSize;
     while (i < checked)
     {
-        if (i + k::wordSize <= checked)
+        if (wordsFit && i + k::wordSize <= checked)
         {
             const Word word = loadWord(pattern, i);
             if (!hasPatternOpenerOrIllegalByte(word))
