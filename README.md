@@ -510,7 +510,7 @@ With CMake 3.26 or later, any of these provides the target `oscpm::oscpm`:
 - **`find_package`** after `cmake --install`, which installs the headers and a package configuration file
 - **`add_subdirectory`** on a checkout or a vendored copy
 
-A version passed to `find_package` is satisfied only by an install of the same minor version while the major version is 0, and by one of the same major version from 1.0.
+A version passed to `find_package` is satisfied only by an install of the same major version.
 
 Without CMake, put `include/` on the include path. `oscpm/oscpm.h` includes every public header. Nothing under `oscpm/detail/` is public API.
 
@@ -583,7 +583,7 @@ ctest --preset release
 
 oscpm follows [Semantic Versioning](https://semver.org/). Each release is a `vX.Y.Z` tag on `main` and a [GitHub Release](https://github.com/jamiebullock/oscpm/releases), and `CHANGELOG.md` lists what changed.
 
-From 1.0.0 these change only in a major release:
+These change only in a major release:
 - an answer the [conformance corpus](#conformance-corpus) records
 - the length limits `kMaxAddressPartLength`, `kMaxPatternLength` and `kMaxMemoPatternLength`
 - a rise in the minimum C++ standard, CMake or libstdc++ version, and the removal of a platform from [Supported Platforms](#supported-platforms)

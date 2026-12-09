@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.0.0] - 2026-12-09
+
+_The first stable release. The README's Versioning section states what a release number covers from here._
+
+### Changed
+
+- Change the default of `OSCPM_CHECK_FORMAT` to `OFF` ([#149](https://github.com/jamiebullock/oscpm/pull/149))
+
+### Fixed
+
+- Fix a crash in a program that links files built with and without `NDEBUG` ([#146](https://github.com/jamiebullock/oscpm/pull/146))
+- Fix a build failure after `<windows.h>` is included without `NOMINMAX` ([#147](https://github.com/jamiebullock/oscpm/pull/147))
+- Fix `find_package` refusing an install made by a build of another pointer size ([#148](https://github.com/jamiebullock/oscpm/pull/148))
+- Fix a GCC `-Warray-bounds` warning on a wildcard pattern literal of 8 bytes ([#150](https://github.com/jamiebullock/oscpm/pull/150))
+
 ## [0.12.0] - 2026-12-08
 
 ### Changed
@@ -193,6 +208,7 @@
 
 - Add `match`, `isValidAddress`, `isValidPattern` and `kMaxAddressPartLength` ([#2](https://github.com/jamiebullock/oscpm/pull/2))
 
+[1.0.0]: https://github.com/jamiebullock/oscpm/compare/v0.12.0...v1.0.0
 [0.12.0]: https://github.com/jamiebullock/oscpm/compare/v0.11.3...v0.12.0
 [0.11.3]: https://github.com/jamiebullock/oscpm/compare/v0.11.1...v0.11.3
 [0.11.1]: https://github.com/jamiebullock/oscpm/compare/v0.11.0...v0.11.1

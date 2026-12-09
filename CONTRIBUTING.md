@@ -105,7 +105,7 @@ CI also checks the title and the description of a pull request: the title with `
 
 ## Releases
 
-`VERSION` holds the version, one line of the form `X.Y.Z`. On `main` it is the newest release in `CHANGELOG.md`. On `develop` it is the release in development, which may be ahead of the newest release in the changelog and is never behind it. A test checks that it is not behind. The release pull request chooses the version by [Semantic Versioning](https://semver.org/): while the major is 0, a release that can break a caller's code moves the minor.
+`VERSION` holds the version, one line of the form `X.Y.Z`. On `main` it is the newest release in `CHANGELOG.md`. On `develop` it is the release in development, which may be ahead of the newest release in the changelog and is never behind it. A test checks that it is not behind. The release pull request chooses the version by [Semantic Versioning](https://semver.org/): a release that can break a caller's code moves the major.
 
 To make a release:
 
