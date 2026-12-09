@@ -118,4 +118,4 @@ To make a release:
 
    A pull request from `develop` to `main` is not a substitute: the repository squash-merges pull requests, and a squash would put a commit on `main` that `develop` does not have.
 3. `.github/workflows/tag-on-main.yml` runs the same check, tags the new tip of `main` `vX.Y.Z` and publishes the release's section of the changelog as a GitHub Release. It fails when `VERSION` differs from the newest release in the changelog, or when the tag already exists on another commit, which means `VERSION` was not raised. Every push to `main` is a release.
-4. Pin [oscpm-bench](https://github.com/jamiebullock/oscpm-bench) to the new tag, run its `report.py`, and replace the desktop comparison in `PERFORMANCE.md` with its output by a pull request on `develop`.
+4. Pin [oscpm-bench](https://github.com/jamiebullock/oscpm-bench) to the new tag, run its `report.py`, and replace the desktop comparison in `PERFORMANCE.md` with its output by a pull request on `develop`. The same pull request updates the figures in the README's Performance summary that the new tables change.

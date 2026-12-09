@@ -584,7 +584,7 @@ oscpm follows [Semantic Versioning](https://semver.org/). Each release is a `vX.
 From 1.0.0 these change only in a major release:
 - an answer the [conformance corpus](#conformance-corpus) records
 - the length limits `kMaxAddressPartLength`, `kMaxPatternLength` and `kMaxMemoPatternLength`
-- the minimum C++ standard, CMake and libstdc++ versions, and the platforms in [Supported Platforms](#supported-platforms)
+- a rise in the minimum C++ standard, CMake or libstdc++ version, and the removal of a platform from [Supported Platforms](#supported-platforms)
 
 Not covered: anything in `oscpm::detail`, and new enumerators in `PatternError` and `AddressError`, so a `switch` on either needs a `default`.
 

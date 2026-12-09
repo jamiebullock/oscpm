@@ -62,7 +62,7 @@ The slowest pattern found for its length is `//*{`, then empty members up to a f
 - 33 ms at 256 bytes, `kMaxPatternLength`
 - 8.2 ms at 64 bytes
 
-The time grows about in proportion to the length of the pattern. A receiver with a shorter deadline can refuse a pattern longer than its addresses need before it calls `visit` or `dispatch`, as [Embedded Use](README.md#embedded-use) shows.
+The time grows about in proportion to the length of the pattern. A receiver with a shorter deadline can refuse a pattern longer than its senders need before it calls `visit` or `dispatch`, as [Embedded Use](README.md#embedded-use) shows.
 
 ## Microcontroller
 
@@ -79,7 +79,7 @@ Each `dispatch` was timed in CPU cycles:
 | Literal address: median, 99th percentile, maximum (microseconds) | 5.6, 7.8, 38 | 3.2, 4.8, 30 |
 | Wildcard pattern: median, 99th percentile, maximum (microseconds) | 75, 122, 153 | 125, 173, 193 |
 
-The [slowest pattern found](#slowest-pattern), sent once a second in the same traffic at the cap's length, took:
+The [slowest pattern found](#slowest-pattern), sent once a second in the same traffic with the cap set to its length, took:
 - 7.7 ms at 32 bytes into 32 addresses
 - 16 ms at 64 bytes into 32 addresses
 - 61 ms at 64 bytes into 128 addresses
@@ -94,4 +94,4 @@ cmake --build --preset bench
 build/bench/bench/oscpm_bench
 ```
 
-The tables above are produced by `report.py` in [oscpm-bench](https://github.com/jamiebullock/oscpm-bench).
+The desktop tables are produced by `report.py` in [oscpm-bench](https://github.com/jamiebullock/oscpm-bench).
