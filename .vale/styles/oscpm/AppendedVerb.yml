@@ -4,4 +4,4 @@ level: error
 ignorecase: true
 nonword: true
 tokens:
-  - ',[\s/*]+and[\s/*]+(?:allocates|asserts|aborts|throws|blocks|locks|logs|copies|waits|yields|terminates|exits)\b(?=\s*[.,;:])'
+  - '(?<!,[ \t]+[\w`-]+),(?:[ \t]+|[ \t]*\r?\n[ \t/*]*)and(?:[ \t]+|[ \t]*\r?\n[ \t/*]*)(?:allocates|asserts|aborts|throws|blocks|locks|logs|copies|waits|yields|terminates|exits)\b(?=\s*[.,;:])'
