@@ -27,7 +27,7 @@ The presets are:
 
 | Option | Default | Effect |
 | --- | --- | --- |
-| `BUILD_TESTING` | `ON` | builds the tests and fetches doctest. With `OFF` the tests are not built and CTest has none to run. Ignored when oscpm is a subproject, which never builds the tests |
+| `BUILD_TESTING` | `ON` | builds the tests and fetches doctest. `OFF` does not build the tests or register them with CTest. Ignored when oscpm is a subproject, which never builds the tests |
 | `OSCPM_BUILD_EXAMPLES` | `ON` at the top level, `OFF` as a subproject | builds the example and fetches oscpp |
 | `OSCPM_CHECK_FORMAT` | `OFF` | fails the build on a clang-format violation, and adds the `format` target that rewrites the sources. The `debug`, `release` and `bench` presets set it. Needs clang-format 22.1.0, which `pip install clang-format==22.1.0` installs |
 | `OSCPM_BUILD_BENCHMARKS` | `OFF` | builds the benchmarks and fetches Google Benchmark; the `bench` preset sets it |
