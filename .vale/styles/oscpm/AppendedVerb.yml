@@ -1,0 +1,7 @@
+extends: existence
+message: "'%s' appends a second fact to the sentence as a bare verb. Give it a sentence of its own."
+level: error
+ignorecase: true
+nonword: true
+tokens:
+  - ', and (?:allocates|asserts|aborts|throws|blocks|locks)\b(?=\s*[.,;:])'

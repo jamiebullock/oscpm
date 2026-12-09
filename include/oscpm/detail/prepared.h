@@ -133,7 +133,7 @@ private:
 
     static_assert(kMaxAddressPartLength <= (std::numeric_limits<unsigned char>::max)(), "StoredAddress keeps the length of a part in one byte");
 
-    // The address, then the length of each part in one byte, then `k::noFurtherPart`. No part is empty, so no length equals it.
+    // The address, then the length of each part in one byte, then `k::noFurtherPart`, which differs from every length because a part is never empty.
     std::unique_ptr<char[]> m_bytes;
     std::size_t m_addressLength;
 };
