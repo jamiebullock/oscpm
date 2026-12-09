@@ -99,6 +99,12 @@ add_test(NAME "the version check holds a release to its section in the changelog
         -DWORK_DIR=${CMAKE_CURRENT_BINARY_DIR}/check_version
         -P ${CMAKE_CURRENT_SOURCE_DIR}/check_version.cmake)
 
+add_test(NAME "the package version file accepts a project of either pointer size"
+    COMMAND ${CMAKE_COMMAND}
+        -DVERSION_FILE=${PROJECT_BINARY_DIR}/oscpmConfigVersion.cmake
+        -DVERSION=${PROJECT_VERSION}
+        -P ${CMAKE_CURRENT_SOURCE_DIR}/version_file_pointer_size.cmake)
+
 # An absolute install directory is used as it stands, whatever the prefix, so
 # an install to one would write outside the build tree.
 if(NOT IS_ABSOLUTE "${CMAKE_INSTALL_INCLUDEDIR}" AND NOT IS_ABSOLUTE "${CMAKE_INSTALL_LIBDIR}")
