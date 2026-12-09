@@ -486,9 +486,9 @@ An `AddressSpace` is not safe for concurrent use. Calls on one space from more t
 - have stack size fixed at compile time
 - look up a literal or memoised pattern without matching it against the registered addresses
 
-The slowest pattern found for its length is `//` and one part: `*{,a}` repeated, then `a` up to a final `b` that no part of a registered address ends in. oscpm-bench builds it in `longestDispatchPattern` in `src/space.cpp`. One `visit` of it into the 1,856 addresses of the [Performance](#performance) space takes, on an Apple M4:
-- 21 ms at 256 bytes, `kMaxPatternLength`
-- 5.0 ms at 64 bytes
+The slowest pattern found for its length is `//*{`, then empty members up to a final `}`, such as `//*{,,,}`. It matches every registered address, so a space with more addresses than its `InlineResults` does not keep its matches and takes this time on every `visit`. oscpm-bench builds it in `longestDispatchPattern` in `src/space.cpp`. One `visit` of it into the 1,856 addresses of the [Performance](#performance) space takes, on an Apple M4:
+- 33 ms at 256 bytes, `kMaxPatternLength`
+- 8.2 ms at 64 bytes
 
 The time grows about in proportion to the length of the pattern. A receiver with a shorter deadline can refuse a pattern longer than its addresses need before it calls `visit` or `dispatch`. [Embedded Use](#embedded-use) gives the times on a microcontroller.
 
@@ -575,11 +575,11 @@ Each `dispatch` was timed in CPU cycles:
 | Wildcard pattern: median, 99th percentile, maximum (microseconds) | 75, 122, 153 | 125, 173, 193 |
 
 The [slowest pattern found](#guarantees), sent once a second in the same traffic at the cap's length, took:
-- 3.9 ms at 32 bytes into 32 addresses
-- 9.0 ms at 64 bytes into 32 addresses
-- 35 ms at 64 bytes into 128 addresses
+- 7.7 ms at 32 bytes into 32 addresses
+- 16 ms at 64 bytes into 32 addresses
+- 61 ms at 64 bytes into 128 addresses
 
-On this board the slowest `dispatch` takes about 4 microseconds for each byte of the pattern and each registered address of three parts, and longer for addresses of more parts. While a `dispatch` runs, the receiver does not read its socket, and a datagram that arrives when the socket's buffer is full is dropped.
+On this board the slowest `dispatch` takes about 8 microseconds for each byte of the pattern and each registered address of three parts, and longer for addresses of more parts. While a `dispatch` runs, the receiver does not read its socket, and a datagram that arrives when the socket's buffer is full is dropped.
 
 ## Performance
 
@@ -589,7 +589,7 @@ On this board the slowest `dispatch` takes about 4 microseconds for each byte of
 - Operating system: macOS 27.2.1
 - Compiler: AppleClang 21.0.0.21000401, `-O3 -DNDEBUG`
 - oscpm: v0.12.0, measured 2026-12-08
-- oscpm-bench: 79be179
+- oscpm-bench: 79be179, and 992787a for the two longest rows, measured 2026-12-09
 - Comparators: liblo 0.36 (025f277), libo master, 2023-07-16 (874edd2), CNMAT OSC 4.0.0 (d0a965d), rtosc v0.3.1 (f3882fe), oscpkt 1.2, JUCE 9.0.4 (3fb5cbc)
 - Method: median wall-clock time in nanoseconds of 10 repetitions; a ratio is the comparator's time over oscpm's, and the geometric mean is over the cases both took, leaving out the backtracking case
 - Precision: a time can differ by about 20% between two builds of the same source, depending on where the linker places the code
@@ -632,8 +632,8 @@ On this board the slowest `dispatch` takes about 4 microseconds for each byte of
 | literal | 4.34 | 1,305 (300.4x) | 99.2 (22.8x) |
 | pattern | 49,754 | 61,370 (1.2x) | - |
 | pattern-repeated | 51.6 | - | - |
-| longest-256 | 21,201,074 | - | - |
-| longest-64 | 4,988,900 | - | - |
+| longest-256 | 33,200,443 | - | - |
+| longest-64 | 8,132,264 | - | - |
 
 ### Running the Benchmarks
 
