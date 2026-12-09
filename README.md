@@ -465,7 +465,7 @@ Nothing in the library calls `std::abort` except:
 
 An `AddressSpace` is not safe for concurrent use. Calls on one space from more than one thread need synchronisation by the caller, `const` calls included:
 - in a space with a memo, a `const` `visit` or `dispatch` writes its result to the memo
-- in a build without `NDEBUG`, every `visit` and `dispatch` counts the visits in progress
+- every `visit` and `dispatch` counts the visits in progress
 
 `AddressSpace::add`:
 - leaves the space unchanged when it throws
