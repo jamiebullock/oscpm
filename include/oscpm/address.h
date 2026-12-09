@@ -18,19 +18,25 @@
 namespace oscpm
 {
 
-/// A validated address. Holds a view of the caller's bytes, which must
-/// outlive every use of the address and stay unchanged. `AddressSpace::add`
-/// copies them, so a space does not need them once `add` has returned.
-/// Copying the value copies the view.
+/// An OSC address that has been checked for validity.
+///
+/// An Address does not own its text. It holds a view of the string it was
+/// created from, so that string must stay alive and unmodified for as long
+/// as the Address is in use. Copying an Address copies the view.
+///
+/// @see Pattern, AddressSpace
 class Address
 {
 public:
-    /// Parses `text`, yielding the address or the first fault.
+    /// Creates an Address from text, or returns the first error found in
+    /// the text.
     [[nodiscard]] static constexpr Expected<Address, AddressError> parse(std::string_view text OSCPM_LIFETIMEBOUND) noexcept;
 
-    /// Parses `text`, calling `std::abort` on the first fault. In a constant
-    /// expression a fault is a compile error. Use this constructor for text
-    /// the program controls, and `parse` for other text.
+    /// Creates an Address from text that is known to be valid.
+    ///
+    /// Invalid text calls `std::abort`, or fails to compile when this is
+    /// evaluated in a constant expression. Use `parse` for text that comes
+    /// from outside the program.
     constexpr explicit Address(std::string_view text OSCPM_LIFETIMEBOUND) noexcept
         : m_text(text)
     {
@@ -40,7 +46,7 @@ public:
         }
     }
 
-    /// The bytes this address was parsed from.
+    /// Returns the text the address was created from.
     constexpr std::string_view text() const noexcept
     {
         return m_text;

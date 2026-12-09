@@ -235,7 +235,7 @@ Each entry point suits a different shape of program:
     * Any other pattern is matched against every registered address
     * The memo keeps the matches of a bounded number of patterns until the next `add` or `remove`, and a repeating stream of patterns that fit in it is matched once per change to the space
 
-An `AddressSpace` allocates its memo when it is constructed: 280,576 bytes with the default template arguments on a 64-bit target. A target without that much memory can use either:
+An `AddressSpace` allocates its memo when it is constructed: about `(1 << CacheBits) * (kMaxMemoPatternLength + 4 * InlineResults + 32)` bytes, which is 280,576 with the default template arguments on a 64-bit target. A target without that much memory can use either:
 - `AddressSpace<T, false>`, which has no memo and allocates nothing until the first `add`. It matches a wildcard pattern against every registered address each time
 - `Pattern::matches`, for a device that tests each message against a few patterns or addresses of its own
 
@@ -469,10 +469,12 @@ An `AddressSpace` is not safe for concurrent use. Calls on one space from more t
 
 `AddressSpace::add`:
 - leaves the space unchanged when it throws
+- allocates the memo again when it is the first `add` to a moved-from space
 - when it registers the address, takes time at least proportional to the number of registered addresses
 
 `AddressSpace::remove`:
 - never throws, and is declared `noexcept`
+- allocates only what moving a `T` allocates
 - when it removes the address, takes time at least proportional to the number of registered addresses
 
 `AddressSpace::find`:

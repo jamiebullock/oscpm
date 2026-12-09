@@ -19,11 +19,11 @@ constexpr std::size_t kMaxAddressPartLength = 255;
 /// brace list or "//". A literal pattern has no limit.
 constexpr std::size_t kMaxPatternLength = 256;
 
-/// The longest pattern whose matches are kept; a longer one is matched afresh
-/// every time.
+/// The longest pattern, in bytes, whose matches an AddressSpace caches. A
+/// longer pattern is matched again on every call.
 constexpr std::size_t kMaxMemoPatternLength = 256;
 
-/// A fault that stops a pattern parsing.
+/// The errors `Pattern::parse` can return.
 enum class PatternError
 {
     MissingLeadingSlash, ///< no leading '/'
@@ -33,7 +33,7 @@ enum class PatternError
     PatternTooLong ///< a wildcard pattern longer than `kMaxPatternLength`
 };
 
-/// A fault that stops an address parsing.
+/// The errors `Address::parse` can return.
 enum class AddressError
 {
     MissingLeadingSlash, ///< no leading '/'
@@ -43,15 +43,14 @@ enum class AddressError
     PartTooLong ///< a part longer than `kMaxAddressPartLength`
 };
 
-/// The outcome of `AddressSpace::visit` and `AddressSpace::dispatch`.
+/// The result of `AddressSpace::visit` and `AddressSpace::dispatch`.
 struct MatchResult
 {
-    std::size_t matched = 0; ///< the number of values visited or called; 0 when `error` is set
-    std::optional<PatternError> error; ///< the parse fault when the pattern was malformed and no value was reached
+    std::size_t matched = 0; ///< the number of values visited or called
+    std::optional<PatternError> error; ///< set if the pattern was malformed, in which case `matched` is 0
 };
 
-/// The enumerator's name as a null-terminated literal with static storage,
-/// for diagnostics.
+/// Returns the enumerator's name as a string literal.
 constexpr const char* toString(PatternError error) noexcept
 {
     switch (error)
@@ -70,8 +69,6 @@ constexpr const char* toString(PatternError error) noexcept
     return "";
 }
 
-/// The enumerator's name as a null-terminated literal with static storage,
-/// for diagnostics.
 constexpr const char* toString(AddressError error) noexcept
 {
     switch (error)
