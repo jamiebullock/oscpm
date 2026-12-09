@@ -39,9 +39,14 @@ oscpm_add_test_executable(oscpm_tests
     error_tests.cpp
     expected_tests.cpp
     match_tests.cpp
+    mixed_ndebug_tests.cpp
     pattern_tests.cpp
     word_tests.cpp
+    mixed_ndebug_visit.cpp
 )
+
+# In a Debug build this file alone has NDEBUG, so the tests link object files from two configurations into one program.
+set_source_files_properties(mixed_ndebug_visit.cpp PROPERTIES COMPILE_DEFINITIONS NDEBUG)
 
 target_compile_definitions(oscpm_tests PRIVATE
     OSCPM_CORPUS_PATH="${PROJECT_SOURCE_DIR}/corpus/matching.txt"

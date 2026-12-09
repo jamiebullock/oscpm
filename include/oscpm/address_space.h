@@ -234,11 +234,6 @@ private:
         class Scope
         {
         public:
-#ifdef NDEBUG
-            explicit Scope(OpenVisits&) noexcept
-            {
-            }
-#else
             explicit Scope(OpenVisits& visits) noexcept
                 : m_visits(visits)
             {
@@ -255,7 +250,6 @@ private:
 
         private:
             OpenVisits& m_visits;
-#endif
         };
 
     private:
