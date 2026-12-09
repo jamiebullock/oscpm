@@ -236,7 +236,7 @@ Each entry point suits a different shape of program:
     * The memo keeps the matches of a bounded number of patterns until the next `add` or `remove`, and a repeating stream of patterns that fit in it is matched once per change to the space
 
 An `AddressSpace` allocates its memo when it is constructed: about `(1 << CacheBits) * (kMaxMemoPatternLength + 4 * InlineResults + 32)` bytes, which is 280,576 with the default template arguments on a 64-bit target. A target without that much memory can use either:
-- `AddressSpace<T, false>`, which has no memo and allocates nothing until the first `add`. It matches a wildcard pattern against every registered address each time
+- `AddressSpace<T, false>`, which has no memo and does not allocate until the first `add`. It matches a wildcard pattern against every registered address each time
 - `Pattern::matches`, for a device that tests each message against a few patterns or addresses of its own
 
 ## Integration Examples
