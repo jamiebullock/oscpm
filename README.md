@@ -686,6 +686,7 @@ From 1.0.0, a minor release adds to the API and a patch release fixes it. A chan
 - **Limits:** `kMaxAddressPartLength`, `kMaxPatternLength` and `kMaxMemoPatternLength` change only in a major release
 - **Matching:** a changed answer to a corpus case is a major change. A new case is not
 - **Toolchains and platforms:** the minimums of C++17, CMake 3.26 and libstdc++ 8 rise only in a major release, and a platform leaves [Supported Platforms](#supported-platforms) only in a major release
+- **Behaviour:** what the header comments and [Guarantees](#guarantees) state holds in every 1.x release. A minor release can add to it, and adds `[[nodiscard]]` to a function only in a major release
 - **Warnings:** the headers compile without warnings at `-Wall -Wextra -Wpedantic -Wshadow -Wconversion -Werror` (GCC, Clang) and `/W4 /WX /permissive-` (MSVC), on the Linux, macOS and Windows compilers CI builds with. A new warning there is a bug and is fixed in a patch release
 
 A minor release can break code that does any of the following:
