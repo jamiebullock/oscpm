@@ -681,6 +681,19 @@ The version is read from the `VERSION` file at the root of the source:
 
 oscpm follows [Semantic Versioning](https://semver.org/). Each release is a `vX.Y.Z` [tag](https://github.com/jamiebullock/oscpm/tags) on `main`, and from 0.11.3 each is also a [GitHub Release](https://github.com/jamiebullock/oscpm/releases) carrying its section of `CHANGELOG.md`. `develop` receives changes between releases. `CHANGELOG.md` lists what each release changed, and [CONTRIBUTING.md](CONTRIBUTING.md) describes how one is made.
 
+From 1.0.0, a minor release adds to the API and a patch release fixes it. A change that can stop a caller's code compiling, or change an answer the [conformance corpus](#conformance-corpus) records, comes only in a major release:
+- **Errors:** a new enumerator in `PatternError` or `AddressError` can come in a minor release. A `switch` on either enum needs a `default` label
+- **Limits:** `kMaxAddressPartLength`, `kMaxPatternLength` and `kMaxMemoPatternLength` change only in a major release
+- **Matching:** a changed answer to a corpus case is a major change. A new case is not
+- **Toolchains and platforms:** the minimums of C++17, CMake 3.26 and libstdc++ 8 rise only in a major release, and a platform leaves [Supported Platforms](#supported-platforms) only in a major release
+- **Warnings:** the headers compile without warnings at `-Wall -Wextra -Wpedantic -Wshadow -Wconversion -Werror` (GCC, Clang) and `/W4 /WX /permissive-` (MSVC), on the Linux, macOS and Windows compilers CI builds with. A new warning there is a bug and is fixed in a patch release
+
+A minor release can break code that does any of the following:
+- uses anything in namespace `oscpm::detail`
+- takes the address of an oscpm function, or names a function's template arguments
+- forward-declares an oscpm type, or adds declarations to namespace `oscpm`
+- unpacks an oscpm struct with a structured binding, or initialises one as an aggregate
+
 ## Licence
 
 zlib. See [`LICENSE`](LICENSE).
