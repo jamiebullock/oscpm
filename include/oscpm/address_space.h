@@ -37,7 +37,10 @@ constexpr std::size_t kDefaultInlineResults = 1024;
 /// themselves when `T` is callable.
 ///
 /// An AddressSpace allocates only when it is constructed, copied or added
-/// to. With the default template arguments the constructor allocates about
+/// to. `remove` moves the values that stay in the space, so it allocates
+/// if moving a `T` does.
+///
+/// With the default template arguments the constructor allocates about
 /// 280 kB for the memo on a 64-bit target.
 ///
 /// An AddressSpace is not thread-safe, and that includes its const member

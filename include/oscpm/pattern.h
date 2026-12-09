@@ -60,7 +60,7 @@ public:
     /// Returns true if the pattern has no wildcard, class, brace list or
     /// "//".
     ///
-    /// A literal pattern matches one address: the one equal to its text.
+    /// A literal pattern can only match the address equal to its text.
     constexpr bool isLiteral() const noexcept
     {
         return m_isLiteral;
